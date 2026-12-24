@@ -1,0 +1,85 @@
+diff --git a/common/common.h b/common/common.h
+index a22e224..99b152a 100644
+--- a/common/common.h
++++ b/common/common.h
+@@ -391,7 +391,8 @@ struct x264_t
+                                     * is only assigned during the period between that
+                                     * I frame and the next P or I frame, else -1 */
+ 
+         int i_input;    /* Number of input frames already accepted */
++        int i_resume;   /* i_input when the lookahead last resumed after a drain */
+ 
+         int i_max_dpb;  /* Number of frames allocated in the decoded picture buffer */
+         int i_max_ref0;
+diff --git a/encoder/encoder.c b/encoder/encoder.c
+index 20e620a..c03034e 100644
+--- a/encoder/encoder.c
++++ b/encoder/encoder.c
+@@ -3358,6 +3358,11 @@ int     x264_encoder_encode( x264_t *h,
+     /* ------------------- Setup new frame from picture -------------------- */
+     if( pic_in != NULL )
+     {
++        if( h->lookahead->b_exit_thread && !h->param.i_sync_lookahead )
++        {   /* resume after a drain: fill the lookahead again before encoding */
++            h->lookahead->b_exit_thread = 0;
++            h->frames.i_resume = h->frames.i_input;
++        }
+         if( h->lookahead->b_exit_thread )
+         {
+             x264_log( h, X264_LOG_ERROR, "lookahead thread is already stopped\n" );
+@@ -3425,7 +3430,7 @@ int     x264_encoder_encode( x264_t *h,
+         /* 2: Place the frame into the queue for its slice type decision */
+         x264_lookahead_put_frame( h, fenc );
+ 
+-        if( h->frames.i_input <= h->frames.i_delay + 1 - h->i_thread_frames )
++        if( h->frames.i_input - h->frames.i_resume <= h->frames.i_delay + 1 - h->i_thread_frames )
+         {
+             /* Nothing yet to encode, waiting for filling of buffers */
+             pic_out->i_type = X264_TYPE_AUTO;
+diff --git a/encoder/ratecontrol.c b/encoder/ratecontrol.c
+index a42305c..a817757 100644
+--- a/encoder/ratecontrol.c
++++ b/encoder/ratecontrol.c
+@@ -1679,7 +1679,7 @@ int x264_ratecontrol_mb( x264_t *h, int bits )
+ 
+         while( rc->qpm < qp_max
+                && ((b1 > rc->frame_size_planned + rc_tol) ||
+-                   (b1 > rc->frame_size_planned && rc->qpm < rc->qp_novbv) ||
++                   (!rc->b_vbv_min_rate && b1 > rc->frame_size_planned && rc->qpm < rc->qp_novbv) ||
+                    (b1 > rc->buffer_fill - buffer_left_planned * 0.5f)) )
+         {
+             rc->qpm += step_size;
+diff --git a/encoder/slicetype.c b/encoder/slicetype.c
+index 160d979..99f078e 100644
+--- a/encoder/slicetype.c
++++ b/encoder/slicetype.c
+@@ -1237,7 +1237,7 @@ static void vbv_lookahead( x264_t *h, x264_mb_analysis_t *a, x264_frame_t **fram
+         h->i_cpb_delay_lookahead = frames[cur_nonb]->i_cpb_delay_lookahead;
+     }
+ 
+-    while( cur_nonb < num_frames )
++    while( cur_nonb <= num_frames )
+     {
+         /* P/I cost: This shouldn't include the cost of next_nonb */
+         if( next_nonb != cur_nonb )
+@@ -1259,10 +1259,17 @@ static void vbv_lookahead( x264_t *h, x264_mb_analysis_t *a, x264_frame_t **fram
+             prev_frame_idx = idx;
+             idx++;
+         }
+-        /* Handle the B-frames: coded order */
+-        for( int i = last_nonb+1; i < cur_nonb; i++, idx++ )
++        /* Handle the B-frames: coded order. With a pyramid the middle one comes first and the others refer to it. */
++        int bframes = cur_nonb - last_nonb - 1;
++        int mid = h->param.i_bframe_pyramid && bframes > 1 ? last_nonb + 1 + (bframes-1)/2 : 0;
++        for( int n = 0; n < bframes; n++, idx++ )
+         {
+-            frames[next_nonb]->i_planned_satd[idx] = vbv_frame_cost( h, a, frames, last_nonb, cur_nonb, i );
++            int i = last_nonb + 1 + n;
++            if( mid )
++                i = !n ? mid : i <= mid ? i-1 : i;
++            int p0 = mid && i > mid ? mid : last_nonb;
++            int p1 = mid && i < mid ? mid : cur_nonb;
++            frames[next_nonb]->i_planned_satd[idx] = vbv_frame_cost( h, a, frames, p0, p1, i );
+             frames[next_nonb]->i_planned_type[idx] = X264_TYPE_B;
+             frames[i]->i_coded_fields_lookahead = h->i_coded_fields_lookahead;
+             frames[i]->i_cpb_delay_lookahead = h->i_cpb_delay_lookahead;
