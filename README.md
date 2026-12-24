@@ -13,11 +13,31 @@ Baseline is the zero-delay setup without sliced threads. Rolling lookahead sees 
 
 Stop rule, set before the test: under 10% median at 11 frames. Not met, so the idea continues.
 
+## Second test, 2026-12-24: whole batches
+Same clips and settings. The encoder may look ahead only inside a batch and must output every frame before the next batch arrives. Batches follow the model: 9 frames then 12 each, or 1 then 4 each.
+Stock x264 stops accepting frames once drained, so this uses `x264-resume-after-drain.patch` (x264 0480cb0, lookahead thread off).
+
+| Setup | CPU time | Median saving, VMAF | Middle half | Worst clip | Median saving, SSIM |
+|---|---:|---:|---:|---:|---:|
+| Baseline, `veryfast`, zero delay | 1.00x | 0% | | | 0% |
+| `faster`, zero delay | 1.64x | 16.6% | 15.4 to 17.7% | 7.0% | 8.8% |
+| Batches of 4 | 1.01x | 12.5% | 8.1 to 18.3% | 4.3% | 15.0% |
+| Batches of 12 | 1.09x | 21.7% | 15.3 to 32.1% | 9.5% | 28.8% |
+
+At equal CPU time the VMAF savings are about 12% and 19%. That is an estimate, interpolated between the two baseline presets.
+No frame was held back after its batch ended. Encoding took about 3 ms a frame, so a batch of 12 needs about 36 ms, less than one frame at 16 fps.
+Pass rule, set before the test: at least 15% at 12 frames and 8% at 4 frames with matched CPU time, and at most one frame of added delay. Met.
+
 ## Limits
-- CPU time was not matched. B-frames and lookahead cost more, so part of the gain may be paid for in CPU.
 - The source clips were already compressed with B-frames. Uncompressed output from the model is needed.
 - The dataset states no licence: private testing only, do not publish the clips.
 - FFmpeg's built-in VMAF was used, not VMAF v1.
+- Quality was fixed (CRF). Live streams usually cap the bitrate, which limits how freely bits can move between frames. Not tested yet.
 
-## Next pass rule
-With real flushing at batch edges and matched CPU time: at least 15% median at 12 frames and 8% at 4 frames, with at most one frame of added delay.
+## Next
+1. Repeat with a bitrate cap, the way live streams run.
+2. Repeat on uncompressed model output.
+3. Compare with a hardware encoder's own low-delay mode.
+
+## Files
+`bd.py` first test, `cpu.py` CPU time against slower presets, `flush.py` and `enc.c` batch test, `res-*.json` raw results.

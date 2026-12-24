@@ -1,0 +1,39 @@
+diff --git a/common/common.h b/common/common.h
+index a22e224..99b152a 100644
+--- a/common/common.h
++++ b/common/common.h
+@@ -391,7 +391,8 @@ struct x264_t
+                                     * is only assigned during the period between that
+                                     * I frame and the next P or I frame, else -1 */
+ 
+-        int i_input;    /* Number of input frames already accepted */
++        int i_input;
++        int i_resume;    /* Number of input frames already accepted */
+ 
+         int i_max_dpb;  /* Number of frames allocated in the decoded picture buffer */
+         int i_max_ref0;
+diff --git a/encoder/encoder.c b/encoder/encoder.c
+index 20e620a..c03034e 100644
+--- a/encoder/encoder.c
++++ b/encoder/encoder.c
+@@ -3358,6 +3358,11 @@ int     x264_encoder_encode( x264_t *h,
+     /* ------------------- Setup new frame from picture -------------------- */
+     if( pic_in != NULL )
+     {
++        if( h->lookahead->b_exit_thread && !h->param.i_sync_lookahead )
++        {   /* resume after a drain: fill the lookahead again before encoding */
++            h->lookahead->b_exit_thread = 0;
++            h->frames.i_resume = h->frames.i_input;
++        }
+         if( h->lookahead->b_exit_thread )
+         {
+             x264_log( h, X264_LOG_ERROR, "lookahead thread is already stopped\n" );
+@@ -3425,7 +3430,7 @@ int     x264_encoder_encode( x264_t *h,
+         /* 2: Place the frame into the queue for its slice type decision */
+         x264_lookahead_put_frame( h, fenc );
+ 
+-        if( h->frames.i_input <= h->frames.i_delay + 1 - h->i_thread_frames )
++        if( h->frames.i_input - h->frames.i_resume <= h->frames.i_delay + 1 - h->i_thread_frames )
+         {
+             /* Nothing yet to encode, waiting for filling of buffers */
+             pic_out->i_type = X264_TYPE_AUTO;
