@@ -28,16 +28,28 @@ At equal CPU time the VMAF savings are about 12% and 19%. That is an estimate, i
 No frame was held back after its batch ended. Encoding took about 3 ms a frame, so a batch of 12 needs about 36 ms, less than one frame at 16 fps.
 Pass rule, set before the test: at least 15% at 12 frames and 8% at 4 frames with matched CPU time, and at most one frame of added delay. Met.
 
+## Third test, 2026-12-24: bitrate cap
+Same batches with a target bitrate of 400 to 2000 kbit/s, a matching cap, and a small buffer. The baseline has the same cap.
+
+| Buffer | Batch | Median saving, VMAF | Middle half | Worst clip | Median saving, SSIM | Worst 5% of frames, VMAF (baseline) |
+|---|---|---:|---:|---:|---:|---:|
+| 1 s | 4 | 5.9% | 3.8 to 7.8% | -2.3% | 12.7% | 83.3 (84.7) |
+| 1 s | 12 | 15.6% | 10.9 to 19.3% | 2.3% | 28.2% | 82.8 (84.7) |
+| 0.25 s | 4 | 2.1% | -0.8 to 4.7% | -3.0% | 7.7% | 76.9 (81.2) |
+| 0.25 s | 12 | 13.4% | 10.0 to 18.2% | 5.6% | 22.7% | 76.0 (81.2) |
+
+A cap removes most of the gain for batches of 4 and about a third for batches of 12. The worst frames also look worse than the baseline's. With the 0.25 s buffer, batches of 12 used only 81% of the target bitrate, so rate control is leaving bits unused; fix that before trusting the worst-frame numbers.
+
 ## Limits
 - The source clips were already compressed with B-frames. Uncompressed output from the model is needed.
 - The dataset states no licence: private testing only, do not publish the clips.
 - FFmpeg's built-in VMAF was used, not VMAF v1.
-- Quality was fixed (CRF). Live streams usually cap the bitrate, which limits how freely bits can move between frames. Not tested yet.
+- One pair of buffer sizes was tried for the bitrate cap, and CPU time was not matched there.
 
 ## Next
-1. Repeat with a bitrate cap, the way live streams run.
+1. Make rate control plan a whole batch at a time, so it uses the full bitrate and protects the worst frames.
 2. Repeat on uncompressed model output.
 3. Compare with a hardware encoder's own low-delay mode.
 
 ## Files
-`bd.py` first test, `cpu.py` CPU time against slower presets, `flush.py` and `enc.c` batch test, `res-*.json` raw results.
+`bd.py` first test, `cpu.py` CPU time against slower presets, `flush.py` and `enc.c` batch test, `cap.py` bitrate cap, `res-*.json` raw results.
