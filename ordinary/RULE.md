@@ -14,3 +14,5 @@ Written 2026-12-24, before the runs below. An unfinished earlier try (2,736 shor
 Anything less: no upstream patch.
 
 Changed before any run: the Big Buck Bunny download, cut at 750 MB, held 1,478 frames instead of 2,000, so that clip is shorter.
+
+**CPU times.** Stock and B ran before 00:32 on 25 December, A and both after it on fewer threads. So the CPU seconds in `res.jsonl` must not be compared between builds. If a build passes on quality, its CPU time gets its own paired test.

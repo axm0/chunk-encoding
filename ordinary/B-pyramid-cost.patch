@@ -1,0 +1,63 @@
+diff --git a/encoder/slicetype.c b/encoder/slicetype.c
+index 160d979..72c1268 100644
+--- a/encoder/slicetype.c
++++ b/encoder/slicetype.c
+@@ -1259,23 +1259,43 @@ static void vbv_lookahead( x264_t *h, x264_mb_analysis_t *a, x264_frame_t **fram
+             prev_frame_idx = idx;
+             idx++;
+         }
+-        /* Handle the B-frames: coded order */
+-        for( int i = last_nonb+1; i < cur_nonb; i++, idx++ )
++        /* Handle the B-frames: coded order. With B-pyramid, B-refs come first and the other B-frames use the nearest ones. */
++        int bframes = cur_nonb - last_nonb - 1;
++        int auto_bref = h->param.i_bframe_pyramid && bframes > 1 ? last_nonb + 1 + (bframes-1)/2 : 0;
++        for( int i = last_nonb+1; i < cur_nonb; i++ )
++            if( frames[i]->i_type == X264_TYPE_BREF )
++                auto_bref = 0;
++        for( int brefs = 1; brefs >= 0; brefs-- )
+         {
+-            frames[next_nonb]->i_planned_satd[idx] = vbv_frame_cost( h, a, frames, last_nonb, cur_nonb, i );
+-            frames[next_nonb]->i_planned_type[idx] = X264_TYPE_B;
+-            frames[i]->i_coded_fields_lookahead = h->i_coded_fields_lookahead;
+-            frames[i]->i_cpb_delay_lookahead = h->i_cpb_delay_lookahead;
+-            calculate_durations( h, frames[i], prev_frame, &h->i_cpb_delay_lookahead, &h->i_coded_fields_lookahead );
+-            if( prev_frame )
++            int p0 = last_nonb;
++            for( int i = last_nonb+1; i < cur_nonb; i++ )
+             {
+-                frames[next_nonb]->f_planned_cpb_duration[prev_frame_idx] = (double)prev_frame->i_cpb_duration *
+-                                                                            h->sps->vui.i_num_units_in_tick / h->sps->vui.i_time_scale;
++                int b_bref = i == auto_bref || frames[i]->i_type == X264_TYPE_BREF;
++                if( b_bref == brefs )
++                {
++                    int p1 = cur_nonb;
++                    if( !b_bref )
++                        for( p1 = i+1; p1 < cur_nonb && p1 != auto_bref && frames[p1]->i_type != X264_TYPE_BREF; )
++                            p1++;
++                    frames[next_nonb]->i_planned_satd[idx] = vbv_frame_cost( h, a, frames, p0, p1, i );
++                    frames[next_nonb]->i_planned_type[idx] = X264_TYPE_B;
++                    frames[i]->i_coded_fields_lookahead = h->i_coded_fields_lookahead;
++                    frames[i]->i_cpb_delay_lookahead = h->i_cpb_delay_lookahead;
++                    calculate_durations( h, frames[i], prev_frame, &h->i_cpb_delay_lookahead, &h->i_coded_fields_lookahead );
++                    if( prev_frame )
++                    {
++                        frames[next_nonb]->f_planned_cpb_duration[prev_frame_idx] = (double)prev_frame->i_cpb_duration *
++                                                                                    h->sps->vui.i_num_units_in_tick / h->sps->vui.i_time_scale;
++                    }
++                    frames[next_nonb]->f_planned_cpb_duration[idx] = (double)frames[i]->i_cpb_duration *
++                                                                     h->sps->vui.i_num_units_in_tick / h->sps->vui.i_time_scale;
++                    prev_frame = frames[i];
++                    prev_frame_idx = idx;
++                    idx++;
++                }
++                if( b_bref )
++                    p0 = i;
+             }
+-            frames[next_nonb]->f_planned_cpb_duration[idx] = (double)frames[i]->i_cpb_duration *
+-                                                             h->sps->vui.i_num_units_in_tick / h->sps->vui.i_time_scale;
+-            prev_frame = frames[i];
+-            prev_frame_idx = idx;
+         }
+         last_nonb = cur_nonb;
+         cur_nonb++;
+
