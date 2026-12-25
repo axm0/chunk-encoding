@@ -10,3 +10,8 @@ Written 2026-12-24, before the runs. Earlier tests on the 30 AI clips had been s
 2. *Matched CPU.* The baseline gets slower options (`subme`, `ref`, `trellis`, `weightp`, `me`, and presets) until its measured CPU time is within 3% of the batched version's, summed over all clips, in three separate timing runs. Several candidates are tried and the one with the best quality is used, so the choice favours the baseline. Batches of 12 pass with a median of at least 5% at equal VMAF and at equal SSIM, interval above zero. The same bar applies to each buffer on its own.
 3. *Clean footage.* The idea stands only if rule 2 also passes on the uncompressed clips alone.
 4. The worst 5% of frames is reported every time. More than 0.5 VMAF below the baseline counts as a failure on worst frames, even if the average passes.
+
+## Added 2026-12-24, after seeing the baselines on the AI clips
+`trellis=1` alone saves the zero-delay baseline about 15% at equal VMAF (4% at equal SSIM) for 1.17x CPU. Interpolating between `veryfast` and `faster` had hidden that. Rule 2 stays and is reported as written.
+
+Batches may use the same option, so a second comparison gives both sides their best: batches of 12 with `trellis=1`, and with `subme=3:trellis=1`, against the best baseline within 3% of the same measured CPU time. No batch had been run with trellis when this was written. Same bar: a median of at least 5% at equal VMAF and at equal SSIM, interval above zero, and the worst 5% of frames at most 0.5 VMAF lower.
