@@ -8,7 +8,8 @@ for r in F: fi.setdefault((r["clip"], r["buf"], r["extra"]), []).append(r)
 for r in Q: qi.setdefault((r["clip"], r["buf"], r["extra"]), []).append(r)
 EX = sorted({r["extra"] for r in Q}); mean = st.mean
 def med(x): lo, hi = interval(x); return f"{st.median(x):5.1f} [{lo:.1f}, {hi:.1f}]"
-def cpu(t, kind, buf, key): return sum(r["cpu"] for r in t if r["buf"] == buf and r["clip"].startswith(kind) and (r["setup"], r["build"], r["extra"]) == key)
+MID = (25, 30, 700, 1200)  # the bitrates that all three timing runs cover
+def cpu(t, kind, buf, key): return sum(r["cpu"] for r in t if r["rate"] in MID and r["buf"] == buf and r["clip"].startswith(kind) and (r["setup"], r["build"], r["extra"]) == key)
 def cmp(C, ref, new, q): return [v for c in C if (v := saving([(r["bytes"], r[q]) for r in ref(c)], [(r["bytes"], r[q]) for r in new(c)])) is not None]
 for kind in ("ai", "std"):
     C = sorted({r["clip"] for r in F if r["clip"].startswith(kind)})

@@ -1,5 +1,5 @@
 """Slower baselines against batches at the same measured CPU time.
-quality: encode and score every candidate baseline.  time N: timing run N, on pinned cores, versions interleaved."""
+quality: encode and score every candidate baseline.  time N: timing run N, on pinned cores, versions interleaved. Run 1 covers all four bitrates, later runs the middle two; the report uses the middle two of every run."""
 import concurrent.futures as cf, glob, json, os, queue, random, sys, threading
 sys.path.insert(0, "."); from measure import *
 EXTRA = ["", "subme=3", "subme=4", "subme=5", "ref=2", "ref=3", "trellis=1", "weightp=2", "me=umh", "partitions=all", "subme=3:ref=2", "subme=3:trellis=1", "subme=4:ref=2", "subme=4:trellis=1", "subme=4:ref=2:trellis=1", "subme=5:ref=2:trellis=1",
@@ -23,7 +23,7 @@ if __name__ == "__main__":
         with cf.ThreadPoolExecutor(8) as ex, open(F, "a") as f:
             for r in ex.map(score, J): f.write(json.dumps(r) + "\n"); f.flush()
     else:
-        n = int(sys.argv[2]); rnd = random.Random(n); pts = POINTS[:]; rnd.shuffle(pts); cores = queue.Queue(); [cores.put(c) for c in (4, 6, 8, 10, 12, 14)]
+        n = int(sys.argv[2]); rnd = random.Random(n); pts = [p for p in POINTS if n == 1 or p[2] in rates(p[1])[1:3]]; rnd.shuffle(pts); cores = queue.Queue(); [cores.put(c) for c in (4, 6, 8, 10, 12, 14)]
         with cf.ThreadPoolExecutor(6) as ex, open(f"match-time{n}.jsonl", "w") as f:
             for rs in ex.map(lambda p: timed(p, cores, rnd.sample(ALL, len(ALL))), pts): [f.write(json.dumps(r) + "\n") for r in rs]
     print("MATCH_DONE", sys.argv[1:])

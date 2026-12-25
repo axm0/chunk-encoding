@@ -9,7 +9,8 @@ for r in P: pi.setdefault((r["clip"], r["buf"], r["setup"], r["build"], ""), [])
 for r in QA:
     if r["setup"] != "zero": pi.setdefault((r["clip"], r["buf"], r["setup"], r["build"], r["extra"]), []).append(r)
 def med(x): lo, hi = interval(x); return f"{st.median(x):5.1f} [{lo:.1f}, {hi:.1f}]"
-def cpu(run, buf, key, kind): return sum(r["cpu"] for r in run if r["buf"] == buf and r["clip"].startswith(kind) and (r["setup"], r["build"], r["extra"]) == key)
+MID = (25, 30, 700, 1200)  # the bitrates that all three timing runs cover
+def cpu(run, buf, key, kind): return sum(r["cpu"] for r in run if r["rate"] in MID and r["buf"] == buf and r["clip"].startswith(kind) and (r["setup"], r["build"], r["extra"]) == key)
 EX = sorted({r["extra"] for r in Q}); kinds = [k for k in ("ai", "std") if any(r["clip"].startswith(k) for r in Q)]
 for kind in kinds:
     C = sorted({r["clip"] for r in Q if r["clip"].startswith(kind)})
