@@ -1,0 +1,8 @@
+[project]
+name = "chunk-encoding"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["numpy==2.3.5", "scipy==1.16.3", "matplotlib==3.10.7"]
+
+[dependency-groups]
+dev = ["pytest==9.0.1"]

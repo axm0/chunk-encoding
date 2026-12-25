@@ -1,0 +1,33 @@
+import math, sys, pathlib, pytest
+sys.path.insert(0, str(pathlib.Path(__file__).parents[1])); import measure as m
+
+CURVE = [(1000, 80.0), (2000, 88.0), (4000, 94.0), (8000, 97.0)]
+
+def test_same_curve_saves_nothing(): assert m.saving(CURVE, CURVE) == pytest.approx(0, abs=1e-9)
+def test_known_saving(): assert m.saving(CURVE, [(b * 0.8, q) for b, q in CURVE]) == pytest.approx(20)
+def test_more_bits_is_negative(): assert m.saving(CURVE, [(b * 1.25, q) for b, q in CURVE]) == pytest.approx(-25)
+def test_order_does_not_matter(): assert m.saving(CURVE[::-1], [(b * 0.8, q) for b, q in CURVE]) == pytest.approx(20)
+def test_only_the_shared_quality_range_counts():
+    # dropping an end point bends the fitted curve: with 4 points a side this method is only good to about 2 percentage points here
+    assert m.saving(CURVE, [(b * 0.9, q) for b, q in CURVE[1:]]) == pytest.approx(10, abs=2)
+def test_no_shared_range(): assert m.saving(CURVE, [(b, q + 50) for b, q in CURVE]) is None
+def test_flat_curve(): assert m.saving(CURVE, [(b, 90.0) for b, _ in CURVE]) is None
+def test_repeated_quality_is_not_an_error(): assert m.saving(CURVE + [(9000, 97.0)], CURVE) == pytest.approx(0, abs=1e-9)
+def test_worst_is_mean_of_lowest(): assert m.worst(list(range(100))) == 2.0
+def test_worst_of_81_frames_uses_4(): assert m.worst([0, 0, 0, 0] + [100] * 77) == 0 and m.worst([0] * 3 + [100] * 78) == 25
+def test_worst_never_empty(): assert m.worst([7.0]) == 7.0
+def test_interval_brackets_the_median():
+    lo, hi = m.interval([1.0, 2, 3, 4, 5, 6, 7, 8, 9]); assert lo <= 5 <= hi and lo < hi
+def test_interval_is_repeatable(): assert m.interval([3.0, 1, 2]) == m.interval([3.0, 1, 2])
+def test_cap_options():
+    o = m.options("batch12", 0.25, 700); assert o.endswith("bitrate=700:vbv-maxrate=700:vbv-bufsize=175") and "rc-lookahead=11" in o
+def test_no_cap_has_no_bitrate(): assert "vbv" not in m.options("zero", None, 25) and "bitrate" not in m.options("zero", None, 25)
+def test_baseline_never_looks_ahead(): assert "bframes=0:rc-lookahead=0" in m.options("zero", 1.0, 400, "subme=4") and "subme=4" in m.options("zero", 1.0, 400, "subme=4")
+@pytest.mark.parametrize("name,first,n", [("batch4", 1, 4), ("batch12", 9, 12)])
+def test_batches_cover_81_frames_exactly(name, first, n): assert m.SETUPS[name][1:] == (first, n) and (m.FRAMES - first) % n == 0
+def test_lost_frames_are_refused(monkeypatch):
+    monkeypatch.setattr(m.subprocess, "run", lambda *a, **k: type("R", (), dict(stdout="81 80 0 0.1", stderr="")))
+    with pytest.raises(RuntimeError): m.encode("x", "c", "zero", None, 25, "/dev/null")
+def test_overflows_are_counted(monkeypatch):
+    monkeypatch.setattr(m.subprocess, "run", lambda *a, **k: type("R", (), dict(stdout="81 81 3 0.25", stderr="VBV underflow\nVBV underflow\n")))
+    assert m.encode("x", "c", "zero", 1.0, 400, "/dev/null") == dict(bytes=0, held=3, cpu=0.25, under=2)

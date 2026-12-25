@@ -1,3 +1,8 @@
 src/
 out/
 v/
+.venv/
+raw/
+clips/
+tmp/
+__pycache__/
