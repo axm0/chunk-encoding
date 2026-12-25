@@ -16,8 +16,9 @@ o=raw/clean/crowd_run.yuv; [ -s $o ] || { big $X/crowd_run_1080p50.y4m dl/c.y4m 
 for c in tears_of_steel:tearsofsteel/tearsofsteel-1080bis-png cosmos_laundromat:cosmoslaundromat/Cosmos_Laundromat_1-2k-png; do o=raw/clean/${c%%:*}.yuv; [ -s $o ] && continue; rm -rf dl/png; mkdir dl/png
  for k in $(seq 0 80); do one https://media.xiph.org/${c#*:}/$(printf %05d $((5000+2*k))).png dl/png/$(printf %03d $k).png; done
  ./ffmpeg -v error -y -i dl/png/%03d.png -vf "$VF" -f rawvideo $o; check $o; done
-for c in Beauty Bosphorus HoneyBee Jockey ReadySetGo ShakeNDry YachtRide; do o=raw/clean/${c,,}.yuv; [ -s $o ] && continue; u=https://ultravideo.fi/video/${c}_1920x1080_120fps_420_8bit_YUV_RAW.7z
- big $u dl/c.7z $(curl -fsSI $u | tr -d '\r' | awk 'tolower($1)=="content-length:"{print $2}'); rm -rf dl/x; mkdir dl/x
+# ShakeNDry has only 300 frames, too few for every 7th frame, so it was dropped as RULE.md says
+for c in Beauty Bosphorus HoneyBee Jockey ReadySetGo YachtRide; do o=raw/clean/${c,,}.yuv; [ -s $o ] && continue; u=https://ultravideo.fi/video/${c}_1920x1080_120fps_420_8bit_YUV_RAW.7z
+ z=; until [ -n "$z" ]; do z=$(curl -fsSI --connect-timeout 20 -m 40 $u | tr -d '\r' | awk 'tolower($1)=="content-length:"{print $2}'); done; big $u dl/c.7z $z; [ $(stat -c %s dl/c.7z) = $z ]; rm -rf dl/x; mkdir dl/x
  uv run -q --no-project --with py7zr==1.0.0 python -I -c "import py7zr;py7zr.SevenZipFile('dl/c.7z').extractall('dl/x')"; f=$(find dl/x -name '*.yuv'); [ $(stat -c %s "$f") -ge $((1920*1080*3/2*561)) ]
  ./ffmpeg -v error -y -f rawvideo -pix_fmt yuv420p -s 1920x1080 -r 120 -i "$f" -vf "$(pick 0 7),$VF" -fps_mode passthrough -frames:v 81 -f rawvideo $o; check $o; rm -rf dl/x dl/c.7z; done
 rm -rf dl; ls raw/ai | wc -l; ls raw/clean; echo FETCH3_DONE

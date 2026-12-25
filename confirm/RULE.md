@@ -20,3 +20,6 @@ Written and committed 25 December 2026, before any of these clips was downloaded
 
 **What the main test predicts.** Rule 1 passes everywhere. Rule 2 passes only on AI clips with the 1 s buffer, and fails on clean clips with both buffers and on AI clips at 0.25 s. Without `trellis`, batches fail rule 1 with a cap.
 The result counts as confirmed only where main and new clips give the same pass or fail.
+
+## What happened to the clips (added after the freeze, before any result)
+`shakendry` was dropped: its file has 300 frames and every 7th frame needs 561. That leaves 13 clean sources. Two download scripts were repaired for connections that hang. Nothing else changed.
