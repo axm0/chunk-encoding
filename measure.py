@@ -1,5 +1,5 @@
 """Shared measuring code: encode in batches, compare with the source, and turn rate/quality points into bits saved."""
-import json, math, os, statistics as st, subprocess
+import json, math, os, re, statistics as st, subprocess
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 
@@ -59,8 +59,30 @@ def saving(ref, new):
     if hi <= lo: return None
     return -(math.exp((f[1].integrate(lo, hi) - f[0].integrate(lo, hi)) / (hi - lo)) - 1) * 100
 
+NTIA = ("aspen", "red_kayak", "west_wind_easy", "touchdown_pass")  # compressed frame by frame when they were recorded
+KINDS = {"ai": "AI clips", "clean": "clean clips", "ntia": "NTIA clips, recorded with compression"}
+
+def kind(clip):
+    """Which group a clip such as ai/07 or std/bunny400 belongs to."""
+    a, b = clip.split("/"); return "ai" if a == "ai" else "ntia" if b in NTIA else "clean"
+
+def source(clip):
+    """Clips cut from one film are one source: std/bunny400 and std/bunny800 are both std/bunny."""
+    return re.sub(r"(bunny|elephants)\d+$", r"\1", clip)
+
+def per_source(values):
+    """One number per source, the mean of its clips. values maps clip to a number, or to None if there is none."""
+    d = {}
+    for c, v in values.items():
+        if v is not None: d.setdefault(source(c), []).append(v)
+    return [st.mean(v) for v in d.values()]
+
+def med(x):
+    """Median over sources, its 95% interval, and the range between sources."""
+    lo, hi = interval(x); return f"{st.median(x):.1f} [{lo:.1f}, {hi:.1f}] ({min(x):.1f} to {max(x):.1f})"
+
 def interval(x, seed=0):
-    """95% interval for the median over clips, by resampling clips."""
+    """95% interval for the median over sources, by resampling sources."""
     m = np.median(np.random.default_rng(seed).choice(x, (10000, len(x))), axis=1); return float(np.percentile(m, 2.5)), float(np.percentile(m, 97.5))
 
 def frame_sizes(stream, ext="h264"):

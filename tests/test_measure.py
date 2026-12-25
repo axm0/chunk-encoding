@@ -44,3 +44,8 @@ def test_baseline_may_cost_3_percent_more_but_not_4(): assert best_baseline({"a"
 def test_baseline_must_fit_in_every_timing_run(): assert best_baseline({"a": [1.0, 1.0, 1.0], "b": [1.0, 1.0, 1.2]}, [1.0] * 3, {"a": 1, "b": 9}) == "a"
 def test_a_cheaper_better_baseline_wins(): assert best_baseline({"near": [1.0] * 3, "cheap": [0.5] * 3}, [1.0] * 3, {"near": 1, "cheap": 9}) == "cheap"
 def test_no_baseline_fits(): assert best_baseline({"a": [2.0] * 3}, [1.0] * 3, {"a": 1}) is None
+from measure import kind, source, per_source
+def test_groups(): assert [kind(c) for c in ("ai/07", "std/bunny400", "std/aspen", "clean/jockey")] == ["ai", "clean", "ntia", "clean"]
+def test_clips_from_one_film_are_one_source(): assert source("std/bunny400") == source("std/bunny1200") != source("std/elephants400")
+def test_numbered_clips_stay_apart(): assert source("ai/01") != source("ai/02") and source("std/vidyo1") != source("std/vidyo3")
+def test_one_source_counts_once(): assert sorted(per_source({"std/bunny400": 1, "std/bunny800": 3, "std/ducks": 10, "std/sintel": None})) == [2, 10]
