@@ -1,7 +1,6 @@
 """For each batched version, finds the best baseline that costs at most 3% more CPU time in every timing run, then compares quality."""
 import json, statistics as st, sys, pathlib
 H = pathlib.Path(__file__).parent; sys.path.insert(0, str(H.parent)); from measure import saving, interval
-MID = (25, 30, 700, 1200)  # the bitrates that all three timing runs cover
 KINDS, BUFS, METRICS = ("ai", "std"), (None, 1.0, 0.25), ("vmaf", "ssim", "psnr", "worst5")
 load = lambda p: [json.loads(l) for l in open(p)]
 def best_baseline(costs, target, gain):
@@ -12,8 +11,8 @@ class Results:
         s.q = {}; s.cost = [{} for _ in range(3)]
         for r in load(root / "match/match-quality.jsonl") + [r for r in load(root / "parts/parts.jsonl") if r["setup"] != "zero"]: s.q.setdefault((r["clip"], r["buf"], r["setup"], r["build"], r["extra"] if "extra" in r else ""), []).append(r)
         for i in range(3):
-            for r in load(root / f"match/match-time{i+1}.jsonl"):
-                if r["rate"] in MID: k = (r["clip"].split("/")[0], r["buf"], r["setup"], r["build"], r["extra"]); s.cost[i][k] = s.cost[i].get(k, 0) + r["cpu"]
+            for r in load(root / f"match/match-time{i+2}.jsonl"):
+                k = (r["clip"].split("/")[0], r["buf"], r["setup"], r["build"], r["extra"]); s.cost[i][k] = s.cost[i].get(k, 0) + r["cpu"]
         s.extras = sorted({k[4] for k in s.q if k[2] == "zero"}); s.clips = {k: sorted({c for c, *_ in s.q if c.startswith(k)}) for k in KINDS}
     def cpu(s, kind, buf, v): return [c[(kind, buf, *v)] for c in s.cost]
     def savings(s, kind, buf, ref, new, m): return [v for c in s.clips[kind] if (v := saving([(r["bytes"], r[m]) for r in s.q[(c, buf, *ref)]], [(r["bytes"], r[m]) for r in s.q[(c, buf, *new)]])) is not None]

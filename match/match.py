@@ -1,5 +1,5 @@
 """Slower baselines against batches at the same measured CPU time.
-quality: encode and score every candidate baseline.  time N: timing run N, on pinned cores, versions interleaved. Run 1 covers all four bitrates, later runs the middle two; the report uses the middle two of every run."""
+quality: encode and score every candidate baseline.  time N: timing run N, on pinned cores, versions interleaved. Timing uses the middle two bitrates. Run 1 was a pilot; the report uses runs 2, 3 and 4."""
 import concurrent.futures as cf, glob, json, os, queue, random, sys, threading
 sys.path.insert(0, "."); from measure import *
 EXTRA = ["", "subme=3", "subme=4", "subme=5", "ref=2", "ref=3", "trellis=1", "weightp=2", "me=umh", "partitions=all", "subme=3:ref=2", "subme=3:trellis=1", "subme=4:ref=2", "subme=4:trellis=1", "subme=4:ref=2:trellis=1", "subme=5:ref=2:trellis=1",
@@ -14,7 +14,8 @@ def timed(p, cores, order):
     core = cores.get()
     try: return [dict(clip=p[0], buf=p[1], rate=p[2], setup=s, build=b, extra=x, cpu=encode(b, f"raw/{p[0]}.yuv", s, p[1], p[2], "/dev/null", x, core=core)["cpu"]) for s, b, x in order]
     finally: cores.put(core)
-ALL = BASES + BATCHES + TUNED
+IDEAS = [("batch12", "all", f"trellis=1:{x}") for x in ("firstp", "qcomp=0.8", "bframes=1")]  # scored by first/run.py
+ALL = BASES + BATCHES + TUNED + IDEAS
 if __name__ == "__main__":
     os.makedirs("tmp", exist_ok=True)
     if sys.argv[1] == "quality":
@@ -23,7 +24,7 @@ if __name__ == "__main__":
         with cf.ThreadPoolExecutor(8) as ex, open(F, "a") as f:
             for r in ex.map(score, J): f.write(json.dumps(r) + "\n"); f.flush()
     else:
-        n = int(sys.argv[2]); rnd = random.Random(n); pts = [p for p in POINTS if n == 1 or p[2] in rates(p[1])[1:3]]; rnd.shuffle(pts); cores = queue.Queue(); [cores.put(c) for c in (4, 6, 8, 10, 12, 14)]
+        n = int(sys.argv[2]); rnd = random.Random(n); pts = [p for p in POINTS if p[2] in rates(p[1])[1:3]]; rnd.shuffle(pts); cores = queue.Queue(); [cores.put(c) for c in (4, 6, 8, 10, 12, 14)]
         with cf.ThreadPoolExecutor(6) as ex, open(f"match-time{n}.jsonl", "w") as f:
             for rs in ex.map(lambda p: timed(p, cores, rnd.sample(ALL, len(ALL))), pts): [f.write(json.dumps(r) + "\n") for r in rs]
     print("MATCH_DONE", sys.argv[1:])
