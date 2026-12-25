@@ -1,7 +1,9 @@
 """One encode and one quality measurement per setting; results are appended to res.jsonl, so a stopped run can continue."""
 import json,math,os,re,subprocess,sys,threading,concurrent.futures as cf
 R={"FourPeople_1280x720_60":400,"KristenAndSara_1280x720_60":400,"vidyo1_720p_60fps":400,"vidyo4_720p_60fps":400,"sintel_trailer_2k_480p24":300,"in_to_tree_420_720p50":1500,"park_joy_420_720p50":2500,"old_town_cross_420_720p50":1200,"ducks_take_off_420_720p50":2500,"big_buck_bunny_720p24":700,"elephants_dream_720p24":700}
-LONG=("big_buck_bunny_720p24","elephants_dream_720p24"); N=lambda c:2000 if c in LONG else 300
+LONG=("big_buck_bunny_720p24","elephants_dream_720p24"); 
+def N(c):
+    h=open(f"clips/{c}.y4m","rb").readline(); w,y=(int(re.search(rb" %c(\d+)"%k,h)[1]) for k in b"WH"); return (os.path.getsize(f"clips/{c}.y4m")-len(h))//(w*y*3//2+6)
 M={"cbr0.5":lambda r:["--bitrate",r,"--vbv-maxrate",r,"--vbv-bufsize",r//2],"cbr1":lambda r:["--bitrate",r,"--vbv-maxrate",r,"--vbv-bufsize",r],"cbr2":lambda r:["--bitrate",r,"--vbv-maxrate",r,"--vbv-bufsize",2*r],"crf23cap":lambda r:["--crf",23,"--vbv-maxrate",r,"--vbv-bufsize",2*r]}
 def cpu(cmd):
     with open(f"tmp/{threading.get_ident()}.err","w+") as e:

@@ -35,3 +35,7 @@ def test_buffer_holds_at_the_target_rate(): assert m.buffer_misses([5000] * 100,
 def test_buffer_catches_one_huge_frame(): assert m.buffer_misses([5000] * 10 + [30000] + [5000] * 10, 640, 0.25) >= 1  # 240 kbit against a 160 kbit buffer
 def test_buffer_catches_slow_overspend(): assert m.buffer_misses([6000] * 200, 640, 0.25) > 50
 def test_unused_bits_do_not_pile_up(): assert m.buffer_misses([0] * 1000 + [21000], 640, 0.25) == 1
+def test_firstp_is_passed_as_a_switch_not_an_x264_option(monkeypatch):
+    seen = {}; monkeypatch.setattr(m.subprocess, "run", lambda cmd, **k: seen.update(cmd=cmd, env=k["env"]) or type("R", (), dict(stdout="81 81 0 0.1", stderr="")))
+    m.encode("all", "c", "batch12", 0.25, 400, "/dev/null", "firstp:qcomp=0.8"); assert seen["env"]["FIRSTP"] == "1" and "qcomp=0.8" in " ".join(seen["cmd"]) and "firstp" not in " ".join(seen["cmd"])
+    m.encode("all", "c", "batch12", 0.25, 400, "/dev/null"); assert "FIRSTP" not in seen["env"]

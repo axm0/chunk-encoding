@@ -12,3 +12,5 @@ Written 2026-12-24, before the runs below. An unfinished earlier try (2,736 shor
 3. It repeats with four threads and on the long clips.
 
 Anything less: no upstream patch.
+
+Changed before any run: the Big Buck Bunny download, cut at 750 MB, held 1,478 frames instead of 2,000, so that clip is shorter.

@@ -3,7 +3,7 @@ quality: encode and score every candidate baseline.  time N: timing run N, on pi
 import concurrent.futures as cf, glob, json, os, queue, random, sys, threading
 sys.path.insert(0, "."); from measure import *
 EXTRA = ["", "subme=3", "subme=4", "subme=5", "ref=2", "ref=3", "trellis=1", "weightp=2", "me=umh", "partitions=all", "subme=3:ref=2", "subme=3:trellis=1", "subme=4:ref=2", "subme=4:trellis=1", "subme=4:ref=2:trellis=1", "subme=5:ref=2:trellis=1"]
-BASES = [("zero", "resume", x) for x in EXTRA]; BATCHES = [(s, b, "") for s in ("batch4", "batch12") for b in ("resume", "all")]
+BASES = [("zero", "resume", x) for x in EXTRA]; BATCHES = [(s, b, "") for s in ("batch4", "batch12") for b in ("resume", "all")] + [("batch12", "all", x) for x in ("firstp", "qcomp=0.8", "bframes=1")]  # the last three are the cheaper-first-frame ideas
 clips = sorted(c[4:-4] for c in glob.glob("raw/*/*.yuv")); POINTS = [(c, buf, r) for c in clips for buf in (None, 1.0, 0.25) for r in rates(buf)]
 def score(a):
     (c, buf, r), (s, b, x) = a; o = f"tmp/m{threading.get_ident()}.264"; e = encode(b, f"raw/{c}.yuv", s, buf, r, o, x)

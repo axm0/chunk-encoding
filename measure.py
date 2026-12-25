@@ -21,9 +21,10 @@ def rates(buf): return CRFS if buf is None else KBPS
 
 def encode(build, clip, setup, buf, rate, out, extra="", preset="veryfast", core=None):
     """Returns size in bytes, most frames held back after a batch, CPU seconds and buffer overflows."""
-    _, first, n = SETUPS[setup]
+    _, first, n = SETUPS[setup]; parts = [x for x in extra.split(":") if x]; env = dict(os.environ)
+    if "firstp" in parts: parts.remove("firstp"); extra = ":".join(parts); env["FIRSTP"] = "1"  # ours, not an x264 option
     cmd = [f"./enc-{build}", clip, W, H, preset, rate if buf is None else 25, options(setup, buf, rate, extra), first, n, out]
-    r = subprocess.run((["taskset", "-c", str(core)] if core is not None else []) + list(map(str, cmd)), check=True, capture_output=True, text=True)
+    r = subprocess.run((["taskset", "-c", str(core)] if core is not None else []) + list(map(str, cmd)), check=True, capture_output=True, text=True, env=env)
     given, got, held, cpu = r.stdout.split()
     if int(given) != FRAMES or got != given: raise RuntimeError(f"{given} frames in, {got} out: {cmd}")
     return dict(bytes=os.path.getsize(out) if out != "/dev/null" else 0, held=int(held), cpu=float(cpu), under=r.stderr.count("underflow"))
