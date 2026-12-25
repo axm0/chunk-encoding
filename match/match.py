@@ -16,6 +16,8 @@ def timed(p, cores, order):
     finally: cores.put(core)
 IDEAS = [("batch12", "all", f"trellis=1:{x}") for x in ("firstp", "qcomp=0.8", "bframes=1")]  # scored by first/run.py
 ALL = BASES + BATCHES + TUNED + IDEAS
+CLAIMS = [("zero", "resume", x) for x in ("", "trellis=1", "ref=2:trellis=1", "subme=3:trellis=1", "subme=3:ref=2:trellis=1", "subme=4:trellis=1", "subme=3:ref=3:trellis=1", "subme=4:ref=2:trellis=1")] + [("batch12", b, x) for b in ("resume", "all") for x in ("", "trellis=1")] + IDEAS  # what runs 2 to 4 time, see parts/RULE.md
+CORES = (18, 20, 22)
 if __name__ == "__main__":
     os.makedirs("tmp", exist_ok=True)
     if sys.argv[1] == "quality":
@@ -24,7 +26,7 @@ if __name__ == "__main__":
         with cf.ThreadPoolExecutor(8) as ex, open(F, "a") as f:
             for r in ex.map(score, J): f.write(json.dumps(r) + "\n"); f.flush()
     else:
-        n = int(sys.argv[2]); rnd = random.Random(n); pts = [p for p in POINTS if p[2] in rates(p[1])[1:3]]; rnd.shuffle(pts); cores = queue.Queue(); [cores.put(c) for c in (4, 6, 8, 10, 12, 14)]
-        with cf.ThreadPoolExecutor(6) as ex, open(f"match-time{n}.jsonl", "w") as f:
-            for rs in ex.map(lambda p: timed(p, cores, rnd.sample(ALL, len(ALL))), pts): [f.write(json.dumps(r) + "\n") for r in rs]
+        n = int(sys.argv[2]); rnd = random.Random(n); pts = [p for p in POINTS if p[2] in rates(p[1])[1:3]]; rnd.shuffle(pts); cores = queue.Queue(); [cores.put(c) for c in CORES]
+        with cf.ThreadPoolExecutor(len(CORES)) as ex, open(f"match-time{n}.jsonl", "w") as f:
+            for rs in ex.map(lambda p: timed(p, cores, rnd.sample(CLAIMS, len(CLAIMS))), pts): [f.write(json.dumps(r) + "\n") for r in rs]
     print("MATCH_DONE", sys.argv[1:])

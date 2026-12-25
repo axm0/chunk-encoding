@@ -1,7 +1,7 @@
-"""The three first-frame ideas against the best baseline that costs at most 3% more CPU time, and next to plain batches of 12."""
+"""The three first-frame ideas, all with trellis, against the best baseline that costs at most 3% more CPU time, and next to plain batches of 12."""
 import json, statistics as st, sys, pathlib
 H = pathlib.Path(__file__).parent; sys.path.insert(0, str(H.parent)); from match.report import Results, load; from measure import KINDS, kind, med, per_source
-R = Results(); F = load(H / "first.jsonl"); IDEAS = {"": "none", "firstp": "first frame as P", "qcomp=0.8": "weaker MB-tree", "bframes=1": "shorter groups"}; IDEAS |= {":".join(filter(None, ("trellis=1", k))): v + ", trellis" for k, v in IDEAS.items()}
+R = Results(); F = load(H / "first.jsonl"); IDEAS = {"trellis=1": "none", "trellis=1:firstp": "first frame as P", "trellis=1:qcomp=0.8": "weaker MB-tree", "trellis=1:bframes=1": "shorter groups"}
 for r in F:
     if r["extra"] not in ("", "trellis=1"): R.q.setdefault((r["clip"], r["buf"], "batch12", "all", r["extra"]), []).append(r)
 for k in R.clips:

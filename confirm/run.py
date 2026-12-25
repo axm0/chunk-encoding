@@ -10,7 +10,7 @@ if __name__ == "__main__":
         with cf.ThreadPoolExecutor(8) as ex, open(F, "w") as f:
             for r in ex.map(match.score, J): f.write(json.dumps(r) + "\n"); f.flush()
     else:
-        n = int(sys.argv[2]); rnd = random.Random(n); pts = [p for p in match.POINTS if p[2] in rates(p[1])[1:3]]; rnd.shuffle(pts); cores = queue.Queue(); [cores.put(c) for c in (4, 6, 8, 10, 12, 14)]
-        with cf.ThreadPoolExecutor(6) as ex, open(f"confirm-time{n}.jsonl", "w") as f:
+        n = int(sys.argv[2]); rnd = random.Random(n); pts = [p for p in match.POINTS if p[2] in rates(p[1])[1:3]]; rnd.shuffle(pts); cores = queue.Queue(); [cores.put(c) for c in match.CORES]
+        with cf.ThreadPoolExecutor(len(match.CORES)) as ex, open(f"confirm-time{n}.jsonl", "w") as f:
             for rs in ex.map(lambda p: match.timed(p, cores, rnd.sample(ALL, len(ALL))), pts): [f.write(json.dumps(r) + "\n") for r in rs]
     print("CONFIRM_DONE", sys.argv[1:])
