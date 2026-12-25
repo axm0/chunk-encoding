@@ -29,4 +29,25 @@ def parts():
     ax[0][0].invert_yaxis(); [a.set_xlabel("Median bits saved at equal VMAF, %") for a in ax[1]]
     fig.suptitle("Batches of 12 against zero delay: almost all of the gain comes from batching itself", x=0.01, ha="left", fontsize=12); fig.text(0.01, 0.005, "Black lines: 95% interval for the median, resampling clips. CPU time is not matched here.", color=SOFT, fontsize=8.5)
     fig.tight_layout(rect=(0, 0.02, 1, 0.98)); fig.savefig(OUT / "parts.png", dpi=150); plt.close(fig)
-if __name__ == "__main__": parts()
+def matched():
+    from match.report import Results
+    R = Results(); fig, ax = plt.subplots(1, 2, figsize=(11, 4.6), sharex=True, sharey=True); rows = [(b, s, x) for b in BUF for s, x in (("batch12", "trellis=1"), ("batch12", ""))]
+    for a, kind in zip(ax, KIND):
+        clean(a, KIND[kind])
+        for i, (buf, s, x) in enumerate(rows):
+            c = R.compare(kind, buf, (s, "all", x)); y = i + 0.35 * (i // 2)
+            for k, (m, col) in enumerate((("vmaf", BLUE), ("ssim", ORANGE))):
+                v = st.median(c[m]); lo, hi = interval(c[m]); yy = y + (k - 0.5) * 0.36
+                a.barh(yy, v, height=0.32, color=col, label={"vmaf": "Equal VMAF", "ssim": "Equal SSIM"}[m] if i == 0 else None); a.plot([lo, hi], [yy, yy], color=INK, lw=1.2); a.text(max(hi, v, 0) + 0.8, yy, f"{v:.1f}%", va="center", fontsize=9, color=INK, bbox=dict(facecolor="white", edgecolor="none", pad=1), zorder=5)
+        a.axvline(0, color=SOFT, lw=1); a.axvline(5, color=SOFT, lw=1.5, ls=(0, (6, 4))); a.set_xlabel("Median bits saved, %"); a.set_yticks([i + 0.35 * (i // 2) for i in range(6)], [f"{BUF[b]}, {'with' if x else 'no'} trellis" for b, _, x in rows])
+    ax[0].invert_yaxis(); fig.legend(*ax[1].get_legend_handles_labels(), frameon=False, loc="upper right", ncols=2, fontsize=9); fig.suptitle("Batches of 12 against the best zero-delay baseline at the same measured CPU time", x=0.01, ha="left", fontsize=12)
+    fig.text(0.01, 0.005, "The baseline may always use trellis. Dashed line: the 5% pass mark. Black lines: 95% interval for the median.", color=SOFT, fontsize=8.5); fig.tight_layout(rect=(0, 0.03, 1, 0.98)); fig.savefig(OUT / "matched-cpu.png", dpi=150); plt.close(fig)
+    fig, ax = plt.subplots(1, 2, figsize=(9.5, 3), sharex=True, sharey=True)
+    for a, kind in zip(ax, KIND):
+        clean(a, KIND[kind])
+        for y, buf in enumerate((1.0, 0.25)):
+            b, n = R.compare(kind, buf, ("batch12", "all", "trellis=1"))["worst"]; a.plot([b, n], [y, y], color=GRID, lw=3, zorder=1)
+            for v, col, l, dx in ((b, SOFT, "Baseline", 1), (n, BLUE, "Batches of 12", -1)): a.scatter(v, y, s=70, color=col, edgecolor="white", lw=1.5, zorder=2, label=l if y == 0 else None); a.annotate(f"{v:.1f}", (v, y), xytext=(0, 9), textcoords="offset points", ha="left" if v == max(b, n) else "right", fontsize=9)
+        a.set_yticks((0, 1), ("1 s buffer", "0.25 s buffer")); a.set_ylim(1.5, -0.6); a.set_xlabel("Mean VMAF of the worst 5% of frames")
+    fig.legend(*ax[0].get_legend_handles_labels(), frameon=False, loc="upper right", ncols=2, fontsize=9); fig.suptitle("Worst frames at the same bitrate targets and CPU time, trellis on both sides", x=0.01, ha="left", fontsize=11); fig.tight_layout(); fig.savefig(OUT / "worst-frames.png", dpi=150); plt.close(fig)
+if __name__ == "__main__": parts(); matched()
