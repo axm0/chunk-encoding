@@ -61,3 +61,17 @@ def saving(ref, new):
 def interval(x, seed=0):
     """95% interval for the median over clips, by resampling clips."""
     m = np.median(np.random.default_rng(seed).choice(x, (10000, len(x))), axis=1); return float(np.percentile(m, 2.5)), float(np.percentile(m, 97.5))
+
+def frame_sizes(stream, ext="h264"):
+    """Bytes of each frame in coding order, read from the finished stream."""
+    out = subprocess.run(["./ffprobe", "-v", "error", "-f", ext, "-show_entries", "packet=size", "-of", "csv=p=0", stream], check=True, capture_output=True, text=True).stdout
+    return [int(x.strip(",")) for x in out.split()]
+
+def buffer_misses(sizes, kbps, seconds, fps=FPS, start=0.9):
+    """Independent check of the cap: frames that arrive too late when the receiver's buffer starts 90% full (x264's default)."""
+    size = kbps * 1000 * seconds; fill = size * start; late = 0
+    for b in sizes:
+        fill -= b * 8
+        if fill < -1: late += 1; fill = 0
+        fill = min(size, fill + kbps * 1000 / fps)
+    return late

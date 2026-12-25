@@ -31,3 +31,7 @@ def test_lost_frames_are_refused(monkeypatch):
 def test_overflows_are_counted(monkeypatch):
     monkeypatch.setattr(m.subprocess, "run", lambda *a, **k: type("R", (), dict(stdout="81 81 3 0.25", stderr="VBV underflow\nVBV underflow\n")))
     assert m.encode("x", "c", "zero", 1.0, 400, "/dev/null") == dict(bytes=0, held=3, cpu=0.25, under=2)
+def test_buffer_holds_at_the_target_rate(): assert m.buffer_misses([5000] * 100, 640, 0.25) == 0          # 640 kbit/s at 16 fps is 5000 bytes a frame
+def test_buffer_catches_one_huge_frame(): assert m.buffer_misses([5000] * 10 + [30000] + [5000] * 10, 640, 0.25) >= 1  # 240 kbit against a 160 kbit buffer
+def test_buffer_catches_slow_overspend(): assert m.buffer_misses([6000] * 200, 640, 0.25) > 50
+def test_unused_bits_do_not_pile_up(): assert m.buffer_misses([0] * 1000 + [21000], 640, 0.25) == 1
