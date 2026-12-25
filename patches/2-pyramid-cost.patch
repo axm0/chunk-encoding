@@ -1,0 +1,25 @@
+diff --git a/encoder/slicetype.c b/encoder/slicetype.c
+index 160d979..99f078e 100644
+--- a/encoder/slicetype.c
++++ b/encoder/slicetype.c
+@@ -1259,10 +1259,17 @@ static void vbv_lookahead( x264_t *h, x264_mb_analysis_t *a, x264_frame_t **fram
+             prev_frame_idx = idx;
+             idx++;
+         }
+-        /* Handle the B-frames: coded order */
+-        for( int i = last_nonb+1; i < cur_nonb; i++, idx++ )
++        /* Handle the B-frames: coded order. With a pyramid the middle one comes first and the others refer to it. */
++        int bframes = cur_nonb - last_nonb - 1;
++        int mid = h->param.i_bframe_pyramid && bframes > 1 ? last_nonb + 1 + (bframes-1)/2 : 0;
++        for( int n = 0; n < bframes; n++, idx++ )
+         {
+-            frames[next_nonb]->i_planned_satd[idx] = vbv_frame_cost( h, a, frames, last_nonb, cur_nonb, i );
++            int i = last_nonb + 1 + n;
++            if( mid )
++                i = !n ? mid : i <= mid ? i-1 : i;
++            int p0 = mid && i > mid ? mid : last_nonb;
++            int p1 = mid && i < mid ? mid : cur_nonb;
++            frames[next_nonb]->i_planned_satd[idx] = vbv_frame_cost( h, a, frames, p0, p1, i );
+             frames[next_nonb]->i_planned_type[idx] = X264_TYPE_B;
+             frames[i]->i_coded_fields_lookahead = h->i_coded_fields_lookahead;
+             frames[i]->i_cpb_delay_lookahead = h->i_cpb_delay_lookahead;

@@ -1,4 +1,4 @@
-// enc in.yuv w h preset crf params first batch out.h264 : prints frames, largest number held after a batch, user CPU seconds
+// enc in.yuv w h preset crf params first batch out.h264 : prints frames, largest number held after a batch, CPU seconds (user plus system)
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,4 +14,4 @@ int main(int c,char**v){ int w=atoi(v[2]),h=atoi(v[3]),first=atoi(v[7]),n=atoi(v
  for(int i=0;i<N;i++){ x264_picture_init(&in); in.i_pts=i; in.img.i_csp=X264_CSP_I420; in.img.i_plane=3; uint8_t*y=all+i*sz; in.img.plane[0]=y;in.img.plane[1]=y+w*h;in.img.plane[2]=y+w*h*5/4;in.img.i_stride[0]=w;in.img.i_stride[1]=in.img.i_stride[2]=w/2; PUT(&in);
   if(n&&i+1>=first&&(i+1-first)%n==0){ while(x264_encoder_delayed_frames(x))PUT(0); if(i+1-got>late)late=i+1-got; } }
  while(x264_encoder_delayed_frames(x))PUT(0); getrusage(RUSAGE_SELF,&b); fclose(o); x264_encoder_close(x);
- printf("%d %d %d %.4f\n",N,got,late,(b.ru_utime.tv_sec-a.ru_utime.tv_sec)+(b.ru_utime.tv_usec-a.ru_utime.tv_usec)/1e6); }
+ printf("%d %d %d %.4f\n",N,got,late,(b.ru_utime.tv_sec-a.ru_utime.tv_sec)+(b.ru_utime.tv_usec-a.ru_utime.tv_usec)/1e6+(b.ru_stime.tv_sec-a.ru_stime.tv_sec)+(b.ru_stime.tv_usec-a.ru_stime.tv_usec)/1e6); }

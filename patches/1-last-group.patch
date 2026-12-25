@@ -1,0 +1,13 @@
+diff --git a/encoder/slicetype.c b/encoder/slicetype.c
+index 160d979..99f078e 100644
+--- a/encoder/slicetype.c
++++ b/encoder/slicetype.c
+@@ -1237,7 +1237,7 @@ static void vbv_lookahead( x264_t *h, x264_mb_analysis_t *a, x264_frame_t **fram
+         h->i_cpb_delay_lookahead = frames[cur_nonb]->i_cpb_delay_lookahead;
+     }
+ 
+-    while( cur_nonb < num_frames )
++    while( cur_nonb <= num_frames )
+     {
+         /* P/I cost: This shouldn't include the cost of next_nonb */
+         if( next_nonb != cur_nonb )

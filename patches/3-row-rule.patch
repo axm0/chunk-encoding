@@ -1,0 +1,13 @@
+diff --git a/encoder/ratecontrol.c b/encoder/ratecontrol.c
+index a42305c..a817757 100644
+--- a/encoder/ratecontrol.c
++++ b/encoder/ratecontrol.c
+@@ -1679,7 +1679,7 @@ int x264_ratecontrol_mb( x264_t *h, int bits )
+ 
+         while( rc->qpm < qp_max
+                && ((b1 > rc->frame_size_planned + rc_tol) ||
+-                   (b1 > rc->frame_size_planned && rc->qpm < rc->qp_novbv) ||
++                   (!rc->b_vbv_min_rate && b1 > rc->frame_size_planned && rc->qpm < rc->qp_novbv) ||
+                    (b1 > rc->buffer_fill - buffer_left_planned * 0.5f)) )
+         {
+             rc->qpm += step_size;
