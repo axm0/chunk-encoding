@@ -39,3 +39,8 @@ def test_firstp_is_passed_as_a_switch_not_an_x264_option(monkeypatch):
     seen = {}; monkeypatch.setattr(m.subprocess, "run", lambda cmd, **k: seen.update(cmd=cmd, env=k["env"]) or type("R", (), dict(stdout="81 81 0 0.1", stderr="")))
     m.encode("all", "c", "batch12", 0.25, 400, "/dev/null", "firstp:qcomp=0.8"); assert seen["env"]["FIRSTP"] == "1" and "qcomp=0.8" in " ".join(seen["cmd"]) and "firstp" not in " ".join(seen["cmd"])
     m.encode("all", "c", "batch12", 0.25, 400, "/dev/null"); assert "FIRSTP" not in seen["env"]
+from match.report import best_baseline
+def test_baseline_may_cost_3_percent_more_but_not_4(): assert best_baseline({"a": [1.03] * 3, "b": [1.04] * 3}, [1.0] * 3, {"a": 1, "b": 9}) == "a"
+def test_baseline_must_fit_in_every_timing_run(): assert best_baseline({"a": [1.0, 1.0, 1.0], "b": [1.0, 1.0, 1.2]}, [1.0] * 3, {"a": 1, "b": 9}) == "a"
+def test_a_cheaper_better_baseline_wins(): assert best_baseline({"near": [1.0] * 3, "cheap": [0.5] * 3}, [1.0] * 3, {"near": 1, "cheap": 9}) == "cheap"
+def test_no_baseline_fits(): assert best_baseline({"a": [2.0] * 3}, [1.0] * 3, {"a": 1}) is None
