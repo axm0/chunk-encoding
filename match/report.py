@@ -1,4 +1,4 @@
-"""Picks, for each batch size and buffer, the best baseline whose measured CPU time is within 3% in every timing run, then compares quality."""
+"""Picks, for each batch size and buffer, the best baseline that costs at most 3% more CPU time in every timing run, then compares quality."""
 import json, statistics as st, sys, pathlib
 H = pathlib.Path(__file__).parent; sys.path[:0] = [str(H.parent), str(H.parent / "parts")]; from measure import saving, interval
 L = lambda p: [json.loads(l) for l in open(p)]
@@ -23,7 +23,7 @@ for kind in kinds:
         for bx in ("", "trellis=1", "subme=3:trellis=1"):
             for s, b in [(s, b) for s in ("batch4", "batch12") for b in ("resume", "all")]:
                 if (C[0], buf, s, b, bx) not in pi: continue
-                t = [cpu(r, buf, (s, b, bx), kind) for r in T]; ok = [x for x in EX if all(abs(a / y - 1) <= 0.03 for a, y in zip(xs[x], t))]; head = f"{s} {b:6} {bx:17} CPU " + "/".join(f"{a/y:.2f}" for a, y in zip(t, z)) + "x"
+                t = [cpu(r, buf, (s, b, bx), kind) for r in T]; ok = [x for x in EX if all(a / y - 1 <= 0.03 for a, y in zip(xs[x], t))]; head = f"{s} {b:6} {bx:17} CPU " + "/".join(f"{a/y:.2f}" for a, y in zip(t, z)) + "x"
                 if not ok: print(head, "no baseline within 3%; nearest", min(EX, key=lambda x: max(abs(a / y - 1) for a, y in zip(xs[x], t)))); continue
                 x = max(ok, key=lambda x: gain[x]); d = {}
                 for q in ("vmaf", "ssim", "psnr", "worst5"): d[q] = [v for c in C if (v := saving([(r["bytes"], r[q]) for r in qi[c, buf, x]], [(r["bytes"], r[q]) for r in pi[c, buf, s, b, bx]])) is not None]

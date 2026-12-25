@@ -1,4 +1,4 @@
-"""The three first-frame ideas against the baseline with the same measured CPU time, and against plain batches of 12."""
+"""The three first-frame ideas against the best baseline that costs at most 3% more CPU time, and against plain batches of 12."""
 import json, statistics as st, sys, pathlib
 H = pathlib.Path(__file__).parent; sys.path.insert(0, str(H.parent)); from measure import saving, interval
 L = lambda p: [json.loads(l) for l in open(H.parent / p)]
@@ -18,7 +18,7 @@ for kind in ("ai", "std"):
         print(f"\n== {kind} ({len(C)} clips), {buf} s buffer; plain baseline worst 5% {mean(r['worst5'] for c in C for r in qi[c, buf, '']):.2f}")
         for x in ("", "firstp", "qcomp=0.8", "bframes=1"):
             t = [cpu(r, kind, buf, ("batch12", "all", x)) for r in T]; xs = {e: [cpu(r, kind, buf, ("zero", "resume", e)) for r in T] for e in EX}
-            ok = [e for e in EX if all(abs(a / y - 1) <= 0.03 for a, y in zip(xs[e], t))]; rs = [r for c in C for r in fi[c, buf, x]]
+            ok = [e for e in EX if all(a / y - 1 <= 0.03 for a, y in zip(xs[e], t))]; rs = [r for c in C for r in fi[c, buf, x]]
             head = f"{x or 'batches of 12':14} CPU {'/'.join(f'{a/b:.2f}' for a, b in zip(t, xs['']))}x used {100*mean(r['bytes']*8/(81/16)/1000/r['rate'] for r in rs):.0f}% first frame {mean(r['first_frame'] for r in rs):.2f} frames' bits, overflow {sum(r['late'] for r in rs)}, worst 5% {mean(r['worst5'] for r in rs):.2f}"
             if not ok: print(head, "| no baseline within 3%"); continue
             e = max(ok, key=lambda e: st.median(cmp(C, lambda c: qi[c, buf, ""], lambda c: qi[c, buf, e], "vmaf")) if e else 0); ref = lambda c: qi[c, buf, e]; new = lambda c: fi[c, buf, x]

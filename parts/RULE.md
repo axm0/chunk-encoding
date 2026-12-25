@@ -15,3 +15,5 @@ Written 2026-12-24, before the runs. Earlier tests on the 30 AI clips had been s
 `trellis=1` alone saves the zero-delay baseline about 15% at equal VMAF (4% at equal SSIM) for 1.17x CPU. Interpolating between `veryfast` and `faster` had hidden that. Rule 2 stays and is reported as written.
 
 Batches may use the same option, so a second comparison gives both sides their best: batches of 12 with `trellis=1`, and with `subme=3:trellis=1`, against the best baseline within 3% of the same measured CPU time. No batch had been run with trellis when this was written. Same bar: a median of at least 5% at equal VMAF and at equal SSIM, interval above zero, and the worst 5% of frames at most 0.5 VMAF lower.
+
+**Tightened on partial results.** "Within 3%" could pick a poor baseline that happens to match, such as `ref=3` at 1.25x, while `trellis=1` at 1.12x is both cheaper and much better. So the baseline is now the best candidate that costs *at most* 3% more than the batched version in every timing run. This can only make the test harder for batching. The baseline's own CPU time is printed next to each result.
