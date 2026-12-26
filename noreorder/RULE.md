@@ -32,3 +32,10 @@ During a review, these versions were run on the unused clips, with timing on a b
 - `bframes=1`, another way to a one-frame wait, was seen on the same 28 clips, and is in `first/` on the main clips. It isn't used here.
 
 Nobody had run "no B-frames" on the main-test clips, and nobody had run "no pyramid" anywhere. That is why the main-test clips decide. From what was seen, "no B-frames" will probably pass rule 2 on AI clips and miss 5% at equal SSIM on clean clips.
+
+## Added 26 December 2026, before any of these runs
+The review found that `aq-mode=0` (adaptive quantization off) saves the zero-delay baseline about 10% at equal VMAF and costs it about 7% at equal SSIM on the unused AI clips. No earlier test had it. So the same comparison is made a second time with `aq-mode=0` on both sides. It is reported and not judged, and the rules above don't change.
+- Batches: with pyramid, no pyramid and no B-frames, all fixes, `trellis=1:aq-mode=0`.
+- Opponents: `trellis=1`, `ref=2:trellis=1` and `subme=3:ref=2:trellis=1`, each with `aq-mode=0`, picked by the same 3% limit.
+
+Already seen with AQ off: the version with pyramid, on both clip sets. "No B-frames" with AQ off was encoded on the unused clips, but its results have not been looked at.

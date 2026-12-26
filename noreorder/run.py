@@ -7,7 +7,8 @@ measure.SETUPS["batch12-nob"] = (COMMON + "bframes=0:rc-lookahead=11:mbtree=1", 
 T = "trellis=1"; CORES = (18, 20, 22); WORKERS = 3
 NEW = [("batch12-nob", "all", T), ("batch12-nopyramid", "all", T), ("batch12-nob", "resume", T)]
 BASES = [("zero", "resume", x) for x in ("", T, "ref=2:trellis=1", "subme=3:trellis=1", "subme=3:ref=2:trellis=1", "subme=4:trellis=1", "subme=3:ref=3:trellis=1", "subme=4:ref=2:trellis=1")]
-TIMED = BASES + [("batch12", "all", T)] + NEW
+AQ = [(s, "all", T + ":aq-mode=0") for s in ("batch12", "batch12-nopyramid", "batch12-nob")] + [("zero", "resume", x + ":aq-mode=0") for x in (T, "ref=2:trellis=1", "subme=3:ref=2:trellis=1")]  # the second comparison, see RULE.md
+TIMED = BASES + [("batch12", "all", T)] + NEW + AQ
 SET = "confirm" if os.path.basename(os.getcwd()) == "confirm" else "main"
 clips = sorted(c[4:-4] for c in glob.glob("raw/*/*.yuv")); POINTS = [(c, buf, r) for c in clips for buf in (None, 1.0, 0.25) for r in rates(buf)]
 def score(a):
@@ -21,7 +22,7 @@ if __name__ == "__main__":
     os.makedirs("tmp", exist_ok=True)
     if sys.argv[1] == "quality":
         F = f"noreorder-{SET}-quality.jsonl"; K = ("clip", "buf", "rate", "setup", "build", "extra"); done = {tuple(json.loads(l)[k] for k in K) for l in open(F)} if os.path.exists(F) else set()
-        J = [(p, v) for p in POINTS for v in NEW if (*p, *v) not in done]; print(len(J), "to do", flush=True)
+        J = [(p, v) for p in POINTS for v in NEW + AQ if (*p, *v) not in done]; print(len(J), "to do", flush=True)
         with cf.ThreadPoolExecutor(WORKERS) as ex, open(F, "a") as f:
             for r in ex.map(score, J): f.write(json.dumps(r) + "\n"); f.flush()
     else:
