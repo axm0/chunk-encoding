@@ -1,6 +1,10 @@
 # chunk-encoding
 
-AI video models such as Self Forcing make 12 frames at a time, so can a live H.264 encoder look ahead inside each batch and save bits without holding any frame back? Yes: on 30 AI clips kept unused for this check, x264 with a small patch needs 9.7 to 17.3% fewer bits at equal VMAF than the best zero-delay x264 setting with about the same measured CPU time. NVIDIA's own H.264 encoder is about level with it at equal VMAF, so on a machine with an NVIDIA card the idea is not worth using.
+AI video models such as Self Forcing make 12 frames at a time, so a live H.264 encoder can look ahead inside each batch. On 30 AI clips kept unused for this check, x264 with a small patch needs 9.7 to 17.3% fewer bits at equal VMAF than the best zero-delay x264 setting tested with about the same measured CPU time.
+
+**The price is two frames of delay at the viewer.** The encoder finishes each batch before the next one arrives, but an ordinary decoder shows the last two frames of a batch only when the next batch comes in. If the model makes frames exactly as fast as they are played, that is 0.125 s at 16 fps. The zero-delay setting doesn't have this wait.
+
+NVIDIA's own H.264 encoder is about level with it at equal VMAF, so on a machine with an NVIDIA card the idea is not worth using.
 
 - **The gain comes from batching**, which means B-frames and lookahead inside each batch. Three fixes to x264's bitrate planning add 4.1% more on unused AI clips with a 1 s buffer, and close to nothing elsewhere.
 - **Uncompressed ("clean") clips:** 9.8% saved on unused clips without a bitrate cap. With a cap the main test showed 9 to 11%, but unused clips did not confirm it.
@@ -44,6 +48,20 @@ Without a cap the batched files are smaller at the same setting, so their worst 
 
 **How the timing was protected.** Each timed encode was pinned to one of three reserved cores, all versions of a clip ran one after another in random order, and only CPU time was counted, because the rest of the PC was busy. The second thread of each core was mostly idle until the last main run, when one was up to 61% busy. The CPU ratios of the three runs differ by a median of 2.2% (main) and 2.8% (unused), and by 8.6% at most. Leaving out any one run changes no pass or fail. The largest change in the table is clean clips at 0.25 s in the main test, 9.2 to 8.2%.
 
+## Does any frame wait for the next batch?
+Not in the encoder, but yes in an ordinary decoder. Checked on four clips with no cap, a 1 s and a 0.25 s buffer. The output was byte for byte what `enc.c` writes, and all 12 streams of each kind gave the same frame counts.
+
+| After batches 1, 2 and 3 | Zero delay | Batches of 12 |
+|---|---:|---:|
+| Frames given to x264 | 9, 21, 33 | 9, 21, 33 |
+| Frames x264 has returned | 9, 21, 33 | 9, 21, 33 |
+| Frames that decode if the stream is cut there | 9, 21, 33 | 9, 21, 33 |
+| Frames FFmpeg's decoder has shown while the stream goes on | 9, 21, 33 | **7, 19, 31** |
+
+`enc.c` calls x264 directly. FFmpeg was only used to score the finished files, so the savings don't depend on this. The wait comes from the B-frames: they are sent out of display order, and the stream tells the decoder to keep up to two frames back. FFmpeg's low-delay flag changes nothing. NVIDIA's decoder, tried on four streams, is also two frames further behind with batches. A player that is told where each batch ends could show all 12 frames at once, but none was built.
+
+The first frame of a batch also comes out later, because x264 first looks at all 12: about 63 ms after the batch arrives instead of 8 ms, on a busy PC.
+
 ## Which part saves the bits?
 Against plain zero-delay `veryfast` at equal VMAF. CPU time is not matched in the first two columns. The last two show what the fixes add to batching with `trellis=1`.
 
@@ -75,7 +93,7 @@ The rule asked for at least 5% on both measures and worst frames at most 1 VMAF 
 - **Can a cheaper first frame save the 0.25 s buffer?** Not with the three ideas tried. All miss the worst-frame rule. Shorter groups came closest: 80.55 to 79.65 on AI clips and 78.03 to 76.71 on clean clips.
 
 ## Limits
-- **Delay at the viewer was not measured.** The encoder holds nothing back, but B-frames are sent out of display order. In a check with a synthetic clip, FFmpeg's decoder showed the last two frames of each batch only when the next batch arrived.
+- **Delay was measured in two decoders, not in a real player or over a network.** Batches without B-frames would not need the two-frame wait. They were not part of these tests, so the saving without that wait is unknown.
 - **The AI clips come from one model and were already compressed once with B-frames.** The next test is uncompressed model output (`PLAN-model-output.md`).
 - Everything is 5 seconds long, 832x480, `veryfast` and one thread. Quality is computed; nobody has compared the clips by eye.
 - Four government clips (NTIA), compressed when they were recorded, are kept out of the clean numbers. Batching does badly on them: -7.1% [-14.3, 13.0] at equal VMAF with a 1 s buffer.
