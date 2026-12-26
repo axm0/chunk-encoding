@@ -11,4 +11,4 @@ for (m, n), rs in sorted(G.items()):
             k = b(i); d = s[i] - A[k]; place[(i - 9) % 12].append(d); tot += 1; wait += s[i] >= A[k + 1]; every.append(d)
             if (i - 9) % 12 == 11: last.append(d)
     med = [f"{st.median(place[k]):.0f}" if place[k] else "-" for k in range(12)]
-    print(f"{m:4}{n:10} frames after the next batch arrived {wait:4}/{tot} | never shown {miss:3} | ms after arrival by place: {' '.join(med)} | median of all {st.median(every):.0f} | 'waiting' events {sum(1 for r in rs for e in r['events'] if e[0]=='waiting')}")
+    print(f"{m:4}{n:10} frames after the next batch arrived {wait:4}/{tot} | never shown {miss:3} | ms after arrival by place: {' '.join(med)} | median of all {st.median(every):.0f} | stalls while playing {sum(1 for r in rs for e in r['events'] if e[0]=='waiting' and .1 < e[2] < 19.9)}, dropped {sum(int(r['info']) for r in rs) if m == 'mse' else '-'}")

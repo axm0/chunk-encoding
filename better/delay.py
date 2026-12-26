@@ -1,7 +1,7 @@
 """End-to-end delay in Chrome. Sends each batch when it would leave the encoder, in real time, and records when each frame is on screen.
-delay.py FOLDER OUT.json ROUNDS   (FOLDER has the streams and their logs; needs PyAV and Google Chrome). Frame times: the first batch exists at 0, each later batch exactly when the one before has been played."""
+delay.py FOLDER OUT.json ROUNDS [MODES] [START_DELAY_MS]   (FOLDER has the streams and their logs; needs PyAV and Google Chrome). Frame times: the first batch exists at 0, each later batch exactly when the one before has been played."""
 import av, http.server, io, json, os, random, struct, subprocess, sys, tempfile, threading, time, urllib.parse
-D, OUT, ROUNDS = sys.argv[1], sys.argv[2], int(sys.argv[3]); FPS, FIRST, N = 16, 9, 12
+D, OUT, ROUNDS = sys.argv[1], sys.argv[2], int(sys.argv[3]); MODES = sys.argv[4].split(',') if len(sys.argv) > 4 else ['wc', 'mse']; SD = sys.argv[5] if len(sys.argv) > 5 else '100'; FPS, FIRST, N = 16, 9, 12
 def load(f):
     L = [l.split() for l in open(f"{D}/{f}.log")]; ms = [float(l[2]) for l in L if l[0] == "B"]; L = [l for l in L if l[0] != "B"]; d = open(f"{D}/{f}", "rb").read(); o = 32 if f.endswith("ivf") else 0; P = []
     for l in L:
@@ -57,9 +57,9 @@ class H(http.server.BaseHTTPRequestHandler):
 names = ["plain.ivf", "three.ivf", "one.ivf", "plain.264", "b.264"]
 for f in names: P, ms = load(f); S[f] = (P, ms, fragments(f, P))
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start(); port = srv.server_address[1]
-J = [(n, m) for _ in range(ROUNDS) for n in names for m in ("wc", "mse")]; random.Random(1).shuffle(J)
+J = [(n, m) for _ in range(ROUNDS) for n in names for m in MODES]; random.Random(1).shuffle(J)
 for n, m in J:
-    DONE.clear(); prof = tempfile.mkdtemp(prefix="delay-chrome-"); u = f"http://127.0.0.1:{port}/?name={n}&mode={m}&lag={S[n][2][3]}&delay=100"
+    DONE.clear(); prof = tempfile.mkdtemp(prefix="delay-chrome-"); u = f"http://127.0.0.1:{port}/?name={n}&mode={m}&lag={S[n][2][3]}&delay={SD}"
     p = subprocess.Popen(["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "--headless=new", f"--user-data-dir={prof}", "--no-first-run", "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required", "--window-size=900,1100", u], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     ok = DONE.wait(60); p.terminate(); p.wait(); print(n, m, "ok" if ok else "TIMEOUT", len(RES[-1]["shown"]) if ok else "", RES[-1]["events"][:3] if ok else "", RES[-1]["info"] if ok else "", flush=True)
 json.dump(RES, open(OUT, "w"))
