@@ -23,7 +23,7 @@ No file may be over 300 MB in one piece, so fetch 250 MB ranges and check each w
 **How long?** The paper reports 17 frames a second on an H100. This card is several times slower, so expect 2 to 4 frames a second: 20 to 40 seconds a clip, plus decoding. That is about an hour for 30 clips, including loading. This is an estimate; time the first clip and stop if it takes over five minutes.
 
 **Steps**
-1. Ask the main agent for the card, and hold `~/gpu.lock` for each stage.
+1. Make sure the card is free, and hold `~/gpu.lock` for each stage.
 2. Use the same 30 prompts (`names.txt`, full text in the repo's `prompts/vbench/all_dimension_extended.txt`) and seed 0. The clips won't match the old ones exactly, because the card and versions differ. One file name fits two prompts, so pick that one by eye.
 3. Replace `write_video`, which compresses, with raw 8-bit 4:2:0 frames: 48.5 MB a clip, 1.5 GB in all. Record the conversion command.
 4. Check that each file has 81 frames, look at a few by eye, then run `parts/run.py`, `match/match.py` and `first/run.py` unchanged.

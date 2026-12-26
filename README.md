@@ -1,103 +1,98 @@
 # chunk-encoding
 
-An AI video model such as Self Forcing makes 12 frames at a time. Can a live H.264 encoder save bits by looking ahead inside each batch, without adding delay?
+AI video models such as Self Forcing make 12 frames at a time, so can a live H.264 encoder look ahead inside each batch and save bits without holding any frame back? Yes: on 30 AI clips kept unused for this check, x264 with a small patch needs 9.7 to 17.3% fewer bits at equal VMAF than the best zero-delay x264 setting with about the same measured CPU time. NVIDIA's own H.264 encoder is about level with it at equal VMAF, so on a machine with an NVIDIA card the idea is not worth using.
 
-**Not finished: read `STATUS.md` first.** The matched-CPU timing has only a one-run pilot, and the graphics card test is incomplete.
+- **The gain comes from batching**, which means B-frames and lookahead inside each batch. Three fixes to x264's bitrate planning add 4.1% more on unused AI clips with a 1 s buffer, and close to nothing elsewhere.
+- **Uncompressed ("clean") clips:** 9.8% saved on unused clips without a bitrate cap. With a cap the main test showed 9 to 11%, but unused clips did not confirm it.
+- **Small buffers cost worst-case quality.** With a 0.25 s buffer the worst frames are 3 to 5 VMAF points lower. Of the capped cases, only AI clips with a 1 s buffer pass both the average and the worst-frame rule.
 
-What holds so far:
-- **Batching saves the bits.** Without matching CPU time, batches of 12 save a median of 13 to 22% on AI clips and 12 to 15% on clean clips at equal VMAF. The planner fixes change nothing without a bitrate cap. With one they add a median of 0 to 6 points. Fix 2 on its own shows nothing.
-- **With a small buffer the worst frames get worse**, by about 2 to 5 VMAF points at 0.25 s.
-- **The first plan, without `trellis` in the batches, failed with a cap** once the baseline got the same CPU time (pilot timing).
-- **Clean clips with a cap were not confirmed** on unused clips so far. AI clips look confirmed on average.
+![Bits saved on unused clips](figures/confirm-saving.png)
 
 ## What was compared
-x264 `veryfast`, one thread, 832x480, 81 frames, encoded as 16 fps.
-- **Baseline:** zero delay, no B-frames, no lookahead.
-- **Batching only:** 9 frames, then 12 at a time, with B-frames and lookahead inside the batch. Every frame leaves before the next batch arrives. This needs a small x264 change, because stock x264 can't go on after it has been emptied.
-- **Planner fixes**, three small changes to how x264 plans for a bitrate cap: (1) the plan leaves out the last group of frames; (2) B-frames are priced against the outer frames and not the nearer middle one; (3) the row-by-row control lowers quality too early.
+x264 `veryfast`, one thread, 832x480, 81 frames at 16 fps, with no bitrate cap or a cap with a 1 s or 0.25 s buffer.
+- **Batches:** 9 frames, then 12 at a time, with B-frames and lookahead inside the batch. The encoder is emptied after every batch. Stock x264 refuses frames after that, so a small patch lets it go on.
+- **Opponent:** the best of eight zero-delay settings that costs at most 3% more CPU time than the batches in each of three timing runs. Both sides may use `trellis=1`.
 
-"Saved" is bits saved at equal quality (BD-rate with the sign flipped), as a median over sources with [95% interval] and (lowest to highest source). Clips cut from one film count as one source. "Worst frames" is the mean VMAF of the worst 5% of frames at the same bitrate targets.
+"Saved" means fewer bits at equal quality (BD-rate with the sign flipped): the median over sources with its [95% interval]. Clips cut from one film count as one source. "Worst frames" is the mean VMAF of the worst 5% of frames at the same target bitrates.
 
-## 1. Which part saves the bits?
-CPU time is **not** matched in this table. Batches of 12, equal VMAF, 6,732 encodes, no buffer overflows.
+Each pass rule was written before its run (`*/RULE.md`). A saving passes with a median of at least 5% at equal VMAF and at equal SSIM, and both intervals above zero. Worst frames pass if they are at most 0.5 VMAF lower.
 
-| Clips | Buffer | Batching only | With all three fixes | The fixes add | Worst frames: baseline, batching only, all fixes |
-|---|---|---:|---:|---:|---|
-| AI | none | 21.9 [18.8, 30.0] (9.8 to 43.4) | same | 0, same bytes | bitrates differ |
-| AI | 1 s | 15.7 [12.0, 17.3] (2.6 to 30.6) | 18.9 [14.9, 21.9] (2.7 to 34.0) | 5.5 [2.3, 6.7] | 82.6, 81.5, 84.3 |
-| AI | 0.25 s | 12.9 [11.2, 15.8] (4.3 to 28.9) | 14.2 [12.6, 16.1] (5.5 to 26.0) | 0.2 [-0.4, 1.1] | 78.0, 74.6, 75.6 |
-| Clean | none | 12.5 [12.1, 21.2] (3.8 to 24.3) | same | 0, same bytes | bitrates differ |
-| Clean | 1 s | 14.5 [6.8, 17.1] (0.4 to 38.9) | 16.2 [12.6, 20.5] (-3.6 to 48.5) | 4.9 [0.9, 7.6] | 80.1, 77.0, 79.7 |
-| Clean | 0.25 s | 12.4 [8.9, 15.1] (-3.7 to 32.2) | 12.4 [10.6, 15.6] (-5.8 to 34.6) | 1.7 [0.2, 2.2] | 75.9, 71.8, 72.4 |
+## Results at the same CPU time
+Batches of 12 with all fixes. The main test has 30 AI clips and 13 clean sources. The unused set has 30 other AI clips and 13 other clean sources; its rules and versions were committed before any of its clips was downloaded.
 
-Without a cap the fixes change no bytes. Fix 2 on its own shows nothing in either set. Batches of 4 gain much less.
-Full table: `uv run python parts/report.py`. Rules: `parts/RULE.md`.
+| Clips | Buffer | Main test, VMAF | Main test, SSIM | Unused, VMAF | Unused, SSIM | Saving confirmed? |
+|---|---|---:|---:|---:|---:|---|
+| AI | none | 18.6 [13.3, 26.4] | 27.3 [25.7, 33.3] | 17.3 [14.6, 20.3] | 23.9 [22.6, 28.0] | yes |
+| AI | 1 s | 12.8 [8.7, 17.7] | 26.8 [21.2, 30.0] | 12.8 [10.1, 14.9] | 23.5 [21.1, 26.7] | yes |
+| AI | 0.25 s | 10.1 [7.7, 11.7] | 19.2 [17.4, 23.2] | 9.7 [7.2, 12.3] | 18.7 [16.4, 21.1] | yes |
+| Clean | none | 11.7 [5.7, 18.8] | 16.4 [13.2, 18.5] | 9.8 [2.1, 16.3] | 14.8 [1.9, 23.5] | yes |
+| Clean | 1 s | 11.4 [9.5, 18.7] | 26.9 [16.7, 32.1] | 2.2 [-2.7, 10.4] | 13.4 [1.4, 27.8] | **no** |
+| Clean | 0.25 s | 9.2 [6.3, 14.5] | 20.1 [15.4, 22.6] | 6.3 [-1.8, 10.9] | 13.1 [3.0, 22.4] | **no** |
 
-## 2. At the same measured CPU time
-**Pilot only.** One timing run of three is done (`match/match-time1-pilot.jsonl`), so none of this counts yet as "same measured CPU time". The opponent is the best zero-delay baseline that costs at most 3% more CPU time than the batches.
+Worst frames, opponent to batches:
 
-| Clips | Buffer | Saved, VMAF, trellis on both sides | Saved, SSIM | Worst frames, opponent to batches | Saved, VMAF, no trellis in batches |
+| Clips | Buffer | Main test | Unused clips | Rule |
+|---|---|---:|---:|---|
+| AI | 1 s | 84.98 to 85.46 | 87.39 to 86.99 | passes on both |
+| AI | 0.25 s | 80.63 to 77.48 | 83.09 to 80.10 | fails on both |
+| Clean | 1 s | 82.55 to 81.06 | 78.81 to 73.93 | fails on both |
+| Clean | 0.25 s | 78.28 to 74.33 | 71.73 to 66.56 | fails on both |
+
+Without a cap the batched files are smaller at the same setting, so their worst frames can't be compared this way. The main test's rule did not spell out that exception; the rule for the unused clips did.
+
+**Two choices were made after seeing results**, which is why there is an unused set. The first plan had no `trellis` in the batches. It passed only on AI clips without a cap (8.5%); with a cap it reached 3.3, 0.0, -0.3 and -4.4% at equal VMAF. `trellis=1` was then allowed on both sides. The opponent's CPU limit was also tightened from "within 3%" to "at most 3% more".
+
+**How the timing was protected.** Each timed encode was pinned to one of three reserved cores, all versions of a clip ran one after another in random order, and only CPU time was counted, because the rest of the PC was busy. The second thread of each core was mostly idle until the last main run, when one was up to 61% busy. The CPU ratios of the three runs differ by a median of 2.2% (main) and 2.8% (unused), and by 8.6% at most. Leaving out any one run changes no pass or fail. The largest change in the table is clean clips at 0.25 s in the main test, 9.2 to 8.2%.
+
+## Which part saves the bits?
+Against plain zero-delay `veryfast` at equal VMAF. CPU time is not matched in the first two columns. The last two show what the fixes add to batching with `trellis=1`.
+
+| Clips | Buffer | Batching only | Batching and all fixes | Fixes add, main | Fixes add, unused |
 |---|---|---:|---:|---:|---:|
-| AI | none | 18.6 [13.3, 26.4] (5.7 to 37.9) | 27.3 | bitrates differ | 8.5 |
-| AI | 1 s | 12.8 [8.7, 17.7] (-4.8 to 27.4) | 26.8 | 85.0 to 85.5 | 3.3 |
-| AI | 0.25 s | 10.1 [7.7, 11.7] (-1.9 to 21.0) | 19.2 | 80.6 to 77.5 | 0.0 |
-| Clean | none | 11.7 [5.7, 18.8] (2.5 to 21.6) | 16.4 | bitrates differ | 0.0 |
-| Clean | 1 s | 11.4 [9.5, 18.7] (-6.0 to 39.8) | 26.9 | 82.6 to 81.1 | -0.3 |
-| Clean | 0.25 s | 8.2 [4.8, 13.4] (-7.8 to 24.8) | 19.5 | 78.3 to 74.3 | -3.9 |
+| AI | none | 21.9 [18.8, 30.0] | same bytes | 0 | 0 |
+| AI | 1 s | 15.7 [12.0, 17.3] | 18.9 [14.9, 21.9] | 4.6 [1.9, 6.9] | 4.1 [2.5, 5.3] |
+| AI | 0.25 s | 12.9 [11.2, 15.8] | 14.2 [12.6, 16.1] | 0.6 [0.1, 1.2] | 0.3 [-0.5, 0.9] |
+| Clean | none | 12.5 [12.1, 21.2] | same bytes | 0 | 0 |
+| Clean | 1 s | 14.5 [6.8, 17.1] | 16.2 [12.6, 20.5] | 5.9 [1.1, 8.8] | 0.6 [-0.0, 3.7] |
+| Clean | 0.25 s | 12.4 [8.9, 15.1] | 12.4 [10.6, 15.6] | 0.9 [-0.0, 1.7] | 0.6 [0.0, 1.9] |
 
-**Two choices here were made after seeing results.** The first plan had no `trellis` in the batches, and with a cap it failed. `trellis=1` was then allowed on both sides, after the baselines had been seen but before any batch was run with it. The rule "at most 3% more CPU" replaced "within 3%" after partial results; it can only make the test harder for batching. That is why there is a confirmation run.
+The fixes: (1) the plan leaves out the last group of frames; (2) B-frames are priced against the outer frames and not the nearer middle one; (3) the row-by-row control lowers quality too early. Fix 2 alone adds nothing. Fix 1 alone costs 0.7% on AI clips with a 0.25 s buffer.
 
-An earlier version of this README interpolated CPU time between two presets. That was too kind to batching: `trellis=1` alone gives the baseline about 15% at equal VMAF for about 1.2x CPU, and interpolation hid it. VMAF NEG, which ignores gains from sharpening, shows the same picture (`match/neg_report.py`).
+## Against the graphics card's encoder
+RTX 4060 Ti, H.264, low-delay modes without B-frames, main test clips, same target bitrates and buffers, 3,264 encodes. The table uses the NVENC mode that is hardest to beat at equal VMAF. No speed is compared.
 
-## 3. Confirmation on unused clips
-Rules, versions and clips were frozen in `confirm/RULE.md` and committed before any clip was downloaded: 30 more AI clips and 13 new clean sources.
+| Clips | Buffer | NVENC mode | Batches save, VMAF | Batches save, SSIM | Worst frames, NVENC to batches |
+|---|---|---|---:|---:|---:|
+| AI | 1 s | p7 | 5.5 [0.5, 10.4] | 19.4 [11.2, 21.6] | 86.88 to 85.46 |
+| AI | 0.25 s | p7, two passes | 0.5 [-2.4, 4.1] | 12.4 [8.5, 18.2] | 81.66 to 77.48 |
+| Clean | 1 s | p7, two passes | 0.1 [-3.3, 11.3] | 14.4 [12.6, 17.3] | 81.09 to 81.06 |
+| Clean | 0.25 s | p7, two passes | -6.2 [-9.8, -0.9] | 7.2 [0.1, 11.6] | 79.72 to 74.33 |
 
-The encodes are done (6,192). The timing that picks the opponent is **not**. Against one fixed opponent, `subme=3:ref=2:trellis=1`, which the pilot picked most often:
+The rule asked for at least 5% on both measures and worst frames at most 1 VMAF lower. **It fails in all four rows.** AI clips with a 1 s buffer pass on the average and miss on the worst frames. At equal SSIM, batching is ahead everywhere.
 
-| Clips | Buffer | Saved, VMAF | Saved, SSIM | Worst frames, opponent to batches |
-|---|---|---:|---:|---:|
-| AI | none | 16.2 [11.7, 19.6] | 23.3 | bitrates differ |
-| AI | 1 s | 12.8 [10.1, 14.9] | 23.5 | 87.4 to 87.0 |
-| AI | 0.25 s | 9.7 [7.2, 12.3] | 18.7 | 83.1 to 80.1 |
-| Clean | none | 11.3 [3.0, 16.6] | 15.1 | bitrates differ |
-| Clean | 1 s | 2.2 [-2.7, 10.4] | 13.4 | 78.8 to 73.9 |
-| Clean | 0.25 s | 6.3 [-1.8, 10.9] | 13.1 | 71.7 to 66.6 |
-
-On clean clips with a cap the interval includes zero, so those savings are not confirmed.
-
-## 4. Do planner faults 1 and 2 cost ordinary x264 users anything?
-1,632 encodes with unpatched settings: 11 clips, `medium` and `veryfast`, three buffers, one and four threads.
-- Fix 2: nothing. Median change at equal VMAF between -0.2% and 0.2% everywhere.
-- Fix 1: nothing on `medium` (0.1%). On `veryfast` with a cap, 1.6% [0.1, 2.5] on the short clips, all 9 clips at or above zero, and worst frames 1.0 VMAF better.
-- The rule asked for a gain on both presets and no clip more than 1% worse. Fix 1 fails both: with CRF 23 and a cap one clip got 2.0% worse. **So no upstream patch.** Whether a short lookahead makes fix 1 worth it is a new question for new clips.
-
-No earlier work on either fault turned up in x264's 206 merge requests or 247 months of its mailing list (keyword search, 24 December 2026).
-
-## 5. Against the graphics card's encoder
-Not measured. The run was stopped at 1,550 of 3,264 encodes, so there is no result (`nvenc/nvenc-partial.jsonl`, does not count).
-
-## 6. A cheaper first frame for the 0.25 s buffer
-Three ideas, one round, then stop (`first/RULE.md`). None passed: the worst frames had to be within 0.5 VMAF of the baseline.
-At 0.25 s with `trellis`, the best idea (shorter groups) reached 79.7 against 80.6 on AI clips and stayed about 2 points behind on clean clips. Its CPU time still needs the timing runs.
+## Two smaller questions
+- **Do faults 1 and 2 cost ordinary x264 users anything?** Too little for a patch. In 1,632 encodes with stock settings, fix 2 changed nothing. Fix 1 did nothing on `medium` and saved 1.63% [0.07, 2.50] on `veryfast` with a constant bitrate. The rule asked for a gain on both presets and no clip more than 1% worse; one clip got 2.03% worse.
+- **Can a cheaper first frame save the 0.25 s buffer?** Not with the three ideas tried. All miss the worst-frame rule. Shorter groups came closest: 80.55 to 79.65 on AI clips and 78.03 to 76.71 on clean clips.
 
 ## Limits
-- One encoder, one model's clips, 832x480, one thread. The AI clips were already compressed once with B-frames; a test on uncompressed model output is only planned (`PLAN-model-output.md`).
-- Four government clips (NTIA) were compressed frame by frame when recorded, so they are not in the clean number. **Batching did badly on them:** with trellis on both sides, -7% at equal VMAF with a 1 s buffer (pilot timing). They also have fast motion, so compression may not be the reason.
-- No frame waits for a later batch, but the delay a viewer sees was not measured. Encoding takes about 9 ms a frame on one busy core, so a batch of 12 is about 0.1 s of work.
-- No person has watched the clips side by side. All quality numbers are computed.
-- The PC was shared. CPU time still moves a little with load, so versions were timed next to each other in random order.
+- **Delay at the viewer was not measured.** The encoder holds nothing back, but B-frames are sent out of display order. In a check with a synthetic clip, FFmpeg's decoder showed the last two frames of each batch only when the next batch arrived.
+- **The AI clips come from one model and were already compressed once with B-frames.** The next test is uncompressed model output (`PLAN-model-output.md`).
+- Everything is 5 seconds long, 832x480, `veryfast` and one thread. Quality is computed; nobody has compared the clips by eye.
+- Four government clips (NTIA), compressed when they were recorded, are kept out of the clean numbers. Batching does badly on them: -7.1% [-14.3, 13.0] at equal VMAF with a 1 s buffer.
 
 ## Run it
-The tables and graphs come from the saved results:
+The tables and graphs come from the saved results and take seconds:
 ```
 uv sync
 uv run pytest -q
-uv run python parts/report.py      # table 1
-uv run python match/report.py      # table 2, needs timing runs 2 to 4
-uv run python confirm/report.py    # table 3, needs its three timing runs
-uv run python ordinary/report.py   # section 4
-uv run python nvenc/report.py      # section 5, needs the full run
-uv run python first/report.py      # section 6, needs timing runs 2 to 4
+uv run python rules.py             # every rule, pass or fail, and the check of the timing runs
+uv run python match/report.py      # main test
+uv run python confirm/report.py    # unused clips
+uv run python parts/report.py      # which part saves the bits
+uv run python nvenc/report.py      # graphics card
+uv run python ordinary/report.py   # ordinary x264 use
+uv run python first/report.py      # cheaper first frame
+uv run python match/neg_report.py  # the main test again with VMAF NEG, which ignores sharpening
 uv run python figures.py
 ```
 To encode again (Linux, gcc, nasm, git, uv), give `setup.sh` the folder with the FFmpeg build below. It builds x264 and puts everything in `work/`.
@@ -105,11 +100,12 @@ To encode again (Linux, gcc, nasm, git, uv), give `setup.sh` the folder with the
 bash setup.sh /path/to/ffmpeg/bin && cd work
 bash parts-fetch-ai.sh && bash ordinary-fetch.sh && bash parts-fetch.sh && .venv/bin/python parts-prep.py
 .venv/bin/python check.py 60       # encodes 60 saved results again and compares size and VMAF
-.venv/bin/python parts-run.py; .venv/bin/python match.py quality; .venv/bin/python match.py time 2   # and 3, 4
+.venv/bin/python parts-run.py && .venv/bin/python match.py quality && .venv/bin/python match.py time 2   # and 3, 4
+.venv/bin/python first-run.py && .venv/bin/python nvenc-run.py    # nvenc-run.py needs an NVIDIA card
 cd confirm && bash fetch.sh && ../.venv/bin/python run.py quality && ../.venv/bin/python run.py time 1   # and 2, 3
 ```
 **Versions.** x264 master `0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee`, gcc 13.3.0, NASM 2.16.01. FFmpeg `N-130659-g2e805fa820-20261224` (BtbN static GPL build, `ffmpeg` sha256 `8da002828aa7...`), VMAF model `vmaf_v0.6.1`. Ryzen 9 7900X, WSL2 kernel 6.18.58.1. RTX 4060 Ti, driver 621.47. Python packages are pinned in `uv.lock`.
 
 **Clips.** Sources and terms are in `CLIPS.md`. No clip or frame is in this repo. The AI clips have no stated licence: private testing only.
 
-**Files.** `patches/` the x264 changes, `measure.py` and `tests/` the measuring code, `*/RULE.md` each pass rule, written before its run, `*/*.jsonl` raw results, `early/` the first four tests.
+**Files.** `patches/` the x264 changes, `measure.py` and `tests/` the measuring code, `*/RULE.md` the pass rules, `*/*.jsonl` raw results, `timing-logs/` the load during the timing runs. `match/match-time1-pilot.jsonl` is a trial run that supports one choice only: 12 of the first 20 baselines were never the best at their cost, so they were not timed again. `early/` holds the first four tests.
