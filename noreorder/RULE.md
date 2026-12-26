@@ -67,3 +67,8 @@ The planned run above stays as written. The same comparison is then repeated wit
 | 3 | 6.6% | 17.3% |
 
 The same test also covered three clean clips (Johnny, park_joy, in_to_tree) with 0 and 2 frames cut. I have not seen those results.
+
+### Added 26 December 2026, 1:10 AM, still before any run on shifted clips
+I have now read the frame types in the files of those six clips. All start with I and mostly repeat BBBP, but an encoder that adapts also puts in shorter groups, and after one the pattern moves. The last frames of my six batches (0 frames cut) fall on earlier P-frames in all six batches for clips 01, 06, 11 and 26, but only in one of six for 16 and 21. For those two, cutting one frame is what lines the patterns up (five and six of six). So "0 cut" isn't fully lined up and "1 cut" isn't fully out of line. "Every fourth frame is a P-frame" above is too simple.
+
+The runs and the three decisions stay as written. One more table is added, which decides nothing: the saving by how many of the six batch ends fall on an earlier P-frame, over all clips and cuts. Frame types come from the files where I have them and from the pixels for the rest (P-frames come out sharper; on the six clips this finds 126 of 129 I- and P-frames, with 2 wrong).
