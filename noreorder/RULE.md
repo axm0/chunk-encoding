@@ -39,3 +39,31 @@ The review found that `aq-mode=0` (adaptive quantization off) saves the zero-del
 - Opponents: `trellis=1`, `ref=2:trellis=1` and `subme=3:ref=2:trellis=1`, each with `aq-mode=0`, picked by the same 3% limit.
 
 Already seen with AQ off: the version with pyramid, on both clip sets. "No B-frames" with AQ off was encoded on the unused clips, but its results have not been looked at.
+
+## Added 26 December 2026, 1:05 AM, before any run on shifted clips and before the planned runs
+**Why.** The AI clips had been compressed with x264 before I got them, reportedly as IBBBP from the first frame: every fourth frame is a P-frame. My batches (9 frames, then 12, `bframes=3`) end on exactly those frames, so B-frames can land on frames that were B-frames before. A live encoder working on raw model output has no such help. Whoever finds a saving on these clips has to show that it survives when the two patterns don't line up.
+
+The planned run above stays as written. The same comparison is then repeated with 0, 1, 2 and 3 frames cut from the start of each clip.
+
+- **Length.** Every version of a clip has 69 frames, also with 0 cut: one batch of 9 and five of 12. So the cut is the only difference.
+- **Main-test AI clips (30).** All versions and opponents above, with AQ on and off, no cap, 1 s and 0.25 s.
+- **Unused clips (30 AI, 13 clean).** The README leads with these now: batches with pyramid against the three opponents, all with AQ off, no cap, 1 s and 0.25 s.
+- **Main-test clean clips (13 sources, without NTIA).** The six AQ-off versions. Clean clips were never compressed, so they show how much cutting changes by itself.
+- **Opponents.** The 3% CPU limit is judged with the planned timing runs, because cutting frames doesn't change the settings. For every cut, and for the average, the opponent is the allowed one with the best VMAF saving in that row. An opponent that the timing runs allow in no case may be left out.
+- **Numbers.** Medians over sources with 95% intervals: one row for each cut, and one for the *shifted average*, which is each clip's mean over cuts 1, 2 and 3, each compared with the opponent on the same cut.
+
+**What follows from it, decided now**
+1. If the shifted average saves less than cut 0 at equal VMAF, without a cap or with the 1 s buffer, the README leads with the shifted average, for all its leading numbers. Otherwise it keeps the uncut numbers and shows the shifted ones beside them.
+2. If it saves less than three quarters of what cut 0 saves in one of those cases, the first lines say that a part of the saving came from the earlier compression, and how much.
+3. "No B-frames" becomes the recommended setting only if it also passes rule 4 on the shifted average of the main-test AI clips.
+
+**Already seen.** Another test on main-test AI clips 01, 06, 11, 16, 21 and 26, with 69 frames, AQ off on both sides and `subme=3:ref=2:trellis=1` as the opponent, gave these median savings at equal VMAF for batches with pyramid. They are why this part exists, so I expect a smaller saving with a cap.
+
+| Frames cut | 1 s buffer | No cap |
+|---:|---:|---:|
+| 0 | 16.0% | 19.2% |
+| 1 | 8.7% | 19.3% |
+| 2 | 12.0% | 18.3% |
+| 3 | 6.6% | 17.3% |
+
+The same test also covered three clean clips (Johnny, park_joy, in_to_tree) with 0 and 2 frames cut. I have not seen those results.
