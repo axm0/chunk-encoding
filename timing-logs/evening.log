@@ -1,0 +1,27 @@
+19:45:16 reserved 18-23 until 22:30
+19:45:36 18-23 at 99%
+19:45:55 18-23 at 99%
+19:46:15 18-23 at 99%
+19:46:35 18-23 at 99%
+19:46:54 18-23 at 99%
+19:47:14 18-23 at 99%
+19:47:34 18-23 at 99%
+19:47:53 18-23 at 99%
+19:48:13 18-23 at 99%
+19:48:33 18-23 at 33%
+19:48:52 18-23 at 22%
+19:49:12 18-23 at 30%
+19:49:31 18-23 at 3%
+19:49:51 18-23 at 0%
+19:50:11 18-23 at 0%
+TIMING_DONE
+   4590 match-time2.jsonl
+   4590 match-time3.jsonl
+   4590 match-time4.jsonl
+   3096 confirm/confirm-time1.jsonl
+   3096 confirm/confirm-time2.jsonl
+   3096 confirm/confirm-time3.jsonl
+   3264 nvenc.jsonl
+  26322 total
+need 4590 per main file, 3096 per confirm file, 3264 nvenc
+EVENING_DONE
