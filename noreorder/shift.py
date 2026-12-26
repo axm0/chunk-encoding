@@ -13,7 +13,7 @@ def cut(c, k):
         assert len(d) == LENGTH * SIZE; open(o + ".part", "wb").write(d); os.replace(o + ".part", o)
     return o
 def job(a):
-    c, buf, r, k, (s, b, x) = a; y = f"shifted/{k}/{c}.yuv"; o = f"tmp/s{threading.get_ident()}.264"; e = N.measure.encode(b, y, s, buf, r, o, x); e.pop("cpu")
+    c, buf, r, k, (s, b, x) = a; y = f"shifted/{k}/{c}.yuv"; o = f"tmp/s{threading.get_ident()}.264"; e = N.clocked(b, y, s, buf, r, o, x); e.pop("cpu")
     return dict(clip=c, cut=k, setup=s, build=b, extra=x, buf=buf, rate=r, **e, **quality(o, y, LENGTH))
 if __name__ == "__main__":
     os.makedirs("tmp", exist_ok=True); group, skip = sys.argv[1], sys.argv[2:]
