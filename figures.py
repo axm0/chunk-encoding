@@ -49,7 +49,21 @@ def matched(R, name, what):
             for v, col, l, dx in ((b, SOFT, "Baseline", 1), (n, BLUE, "Batches of 12", -1)): a.scatter(v, y, s=70, color=col, edgecolor="white", lw=1.5, zorder=2, label=l if y == 0 else None); a.annotate(f"{v:.2f}", (v, y), xytext=(0, 9), textcoords="offset points", ha="left" if v == max(b, n) else "right", fontsize=9)
         a.set_yticks((0, 1), ("1 s buffer", "0.25 s buffer")); a.set_ylim(1.5, -0.6); a.margins(x=0.16); a.set_xlabel("Mean VMAF of the worst 5% of frames")
     fig.legend(*ax[0].get_legend_handles_labels(), frameon=False, loc="upper right", ncols=2, fontsize=9); fig.suptitle(f"Worst frames at the same target bitrates, trellis on both sides, {what}", x=0.01, ha="left", fontsize=11); fig.tight_layout(); fig.savefig(OUT / f"{name}-worst-frames.png", dpi=150); plt.close(fig)
+def aq():
+    """The first graph of the README: unused clips, the same AQ choice on both sides."""
+    from aq.report import unused, ON, NO, OPP
+    R = unused(); fig, ax = plt.subplots(1, 2, figsize=(11, 3.6), sharex=True, sharey=True); rows = [(b, off) for b in (None, 1.0) for off in (True, False)]
+    for a, kind in zip(ax, KIND):
+        clean(a, KIND[kind])
+        for i, (buf, off) in enumerate(rows):
+            ref, new = (OPP, NO) if off else (("zero", "resume", R.compare(kind, buf, ON)["base"]), ON); y = i + 0.35 * (i // 2)
+            for k, (m, col) in enumerate((("vmaf", BLUE), ("ssim", ORANGE))):
+                d = R.savings(kind, buf, ref, new, m); v = st.median(d); lo, hi = interval(d); yy = y + (k - 0.5) * 0.36
+                a.barh(yy, v, height=0.32, color=col, label={"vmaf": "Equal VMAF", "ssim": "Equal SSIM"}[m] if i == 0 else None); a.plot([lo, hi], [yy, yy], color=INK, lw=1.2); a.text(max(hi, v, 0) + 0.8, yy, f"{v:.1f}%", va="center", fontsize=9, color=INK, bbox=dict(facecolor="white", edgecolor="none", pad=1), zorder=5)
+        a.axvline(0, color=SOFT, lw=1); a.set_xlabel("Median bits saved, %"); a.set_yticks([i + 0.35 * (i // 2) for i in range(4)], [f"{BUF[b]}, AQ {'off' if off else 'on (planned)'}" for b, off in rows])
+    ax[0].invert_yaxis(); ax[0].set_xlim(right=39); fig.legend(*ax[1].get_legend_handles_labels(), frameon=False, loc="upper right", ncols=2, fontsize=9); fig.suptitle("Batches of 12 against one frame at a time, unused clips", x=0.01, ha="left", fontsize=12)
+    fig.text(0.01, 0.005, "AQ: adaptive quantization, the same choice on both sides. CPU time is matched with AQ on and not yet measured with AQ off. Black lines: 95% interval for the median.", color=SOFT, fontsize=8.5); fig.tight_layout(rect=(0, 0.03, 1, 0.98)); fig.savefig(OUT / "aq-saving.png", dpi=150); plt.close(fig)
 if __name__ == "__main__":
     from match.report import Results
-    parts(); matched(Results(), "main", "main test")
-    if (H / "confirm/confirm-time3.jsonl").exists(): matched(Results(("confirm/confirm-quality.jsonl",), tuple(f"confirm/confirm-time{i}.jsonl" for i in (1, 2, 3))), "confirm", "unused clips")
+    aq(); parts(); matched(Results(), "main", "main test, AQ on")
+    if (H / "confirm/confirm-time3.jsonl").exists(): matched(Results(("confirm/confirm-quality.jsonl",), tuple(f"confirm/confirm-time{i}.jsonl" for i in (1, 2, 3))), "confirm", "unused clips, AQ on")
