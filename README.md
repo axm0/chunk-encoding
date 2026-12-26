@@ -6,7 +6,7 @@ On 30 AI clips that the planned tests had not used:
 
 - **Bits:** 11.4% fewer at equal VMAF without a bitrate cap, and 8.7% with a 1 s buffer. At equal SSIM it is 19.7 and 21.1%. Both sides have adaptive quantization (AQ) off here.
 - **Wait:** the last two frames of each batch reach the screen late. The encoder finishes every batch in time, but an ordinary decoder shows those two only when the next batch arrives. That is 0.125 s at 16 fps if frames are made exactly as fast as they are played. The one-frame-at-a-time settings don't have this wait.
-- **Worst frames:** with a 1 s buffer the worst 5% of frames are 0.8 VMAF lower. With 0.25 s they are 2.8 lower, for a 6.8% saving.
+- **Worst frames:** with a 1 s buffer the worst 5% of frames are 0.8 VMAF lower. My planned limit was 0.5, so with AQ off this case doesn't pass that rule either. It did with AQ on, at 0.4 lower. With a 0.25 s buffer they are 2.8 lower, for a 6.8% saving, and that fails with AQ on too.
 - **Graphics card:** NVIDIA's own encoder is about level at equal VMAF and has no such wait. On a machine with an NVIDIA card this isn't worth using.
 
 **These are not the numbers I planned to report.** My planned test had AQ on everywhere, because that is x264's default, and it showed 17.3 and 12.8% at equal VMAF. A review after the results found that turning AQ off makes the one-frame-at-a-time side about 10% better at equal VMAF, and I had not tried that. Against this stronger opponent, my batches as planned save almost nothing at equal VMAF: 3.3 and 0.9%. The fair comparison gives both sides the same choice, and that is what the list shows. It is an extra test made after the fact, and its CPU time hasn't been measured yet.
