@@ -1,0 +1,55 @@
+// nvb in.yuv out key=value...   NVENC through its own API, one frame at a time or in batches that are flushed and then continued.
+// Writes out (H.264/HEVC Annex B, AV1 as IVF) and out.log: one line per packet "order pts type bytes avgqp frames_given_when_it_came_out",
+// then one line per batch "B index ms". See K() calls for the keys.
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <ffnvcodec/dynlink_loader.h>
+static int C; static char**V; static double K(const char*k,double d){size_t n=strlen(k);for(int i=3;i<C;i++)if(!strncmp(V[i],k,n)&&V[i][n]=='=')return atof(V[i]+n+1);return d;}
+static const char*S(const char*k,const char*d){size_t n=strlen(k);for(int i=3;i<C;i++)if(!strncmp(V[i],k,n)&&V[i][n]=='=')return V[i]+n+1;return d;}
+static NV_ENCODE_API_FUNCTION_LIST N={NV_ENCODE_API_FUNCTION_LIST_VER}; static void*E;
+#define T(x) do{NVENCSTATUS s_=(x);if(s_){fprintf(stderr,"line %d: %s: error %d %s\n",__LINE__,#x,s_,E?N.nvEncGetLastErrorString(E):"");exit(1);}}while(0)
+static double now(){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec*1e3+t.tv_nsec/1e6;}
+int main(int c,char**v){C=c;V=v; int W=K("w",832),H=K("h",480),fps=K("fps",16),first=K("first",0),n=K("n",0),eos=K("eos",1),bf=K("bf",0);
+ const char*codec=S("codec","h264"),*tune=S("tune","ll"),*rc=S("rc","cbr"); int cd=!strcmp(codec,"h264")?0:!strcmp(codec,"hevc")?1:2;
+ CudaFunctions*cu=0;NvencFunctions*nv=0; if(cuda_load_functions(&cu,0)||nvenc_load_functions(&nv,0)){fprintf(stderr,"no libs\n");return 1;}
+ CUcontext ctx;CUdevice dev; if(cu->cuInit(0)||cu->cuDeviceGet(&dev,0)||cu->cuCtxCreate(&ctx,0,dev)){fprintf(stderr,"no cuda\n");return 1;}
+ T(nv->NvEncodeAPICreateInstance(&N)); NV_ENC_OPEN_ENCODE_SESSION_EX_PARAMS o={NV_ENC_OPEN_ENCODE_SESSION_EX_PARAMS_VER}; o.deviceType=NV_ENC_DEVICE_TYPE_CUDA;o.device=ctx;o.apiVersion=NVENCAPI_VERSION; {void*e=0;NVENCSTATUS s=N.nvEncOpenEncodeSessionEx(&o,&e);if(s){fprintf(stderr,"open %d\n",s);return 1;}E=e;}
+ GUID G[3]={NV_ENC_CODEC_H264_GUID,NV_ENC_CODEC_HEVC_GUID,NV_ENC_CODEC_AV1_GUID},P[7]={NV_ENC_PRESET_P1_GUID,NV_ENC_PRESET_P2_GUID,NV_ENC_PRESET_P3_GUID,NV_ENC_PRESET_P4_GUID,NV_ENC_PRESET_P5_GUID,NV_ENC_PRESET_P6_GUID,NV_ENC_PRESET_P7_GUID};
+ if(K("caps",0)){NV_ENC_CAPS L[]={NV_ENC_CAPS_NUM_MAX_BFRAMES,NV_ENC_CAPS_SUPPORT_BFRAME_REF_MODE,NV_ENC_CAPS_SUPPORT_LOOKAHEAD,NV_ENC_CAPS_SUPPORT_LOOKAHEAD_LEVEL,NV_ENC_CAPS_SUPPORT_TEMPORAL_AQ,NV_ENC_CAPS_SUPPORT_WEIGHTED_PREDICTION,NV_ENC_CAPS_NUM_MAX_LTR_FRAMES,NV_ENC_CAPS_SUPPORT_MULTIPLE_REF_FRAMES,NV_ENC_CAPS_SUPPORT_TEMPORAL_FILTER,NV_ENC_CAPS_SUPPORT_UNIDIRECTIONAL_B,NV_ENC_CAPS_NUM_MAX_TEMPORAL_LAYERS,NV_ENC_CAPS_DISABLE_ENC_STATE_ADVANCE};
+  const char*M[]={"bframes","brefmode","lookahead","lalevel","temporalaq","weightp","ltr","multiref","tfilter","unidirB","tlayers","state"}; for(int i=0;i<12;i++){NV_ENC_CAPS_PARAM q={NV_ENC_CAPS_PARAM_VER};q.capsToQuery=L[i];int x=-1;N.nvEncGetEncodeCaps(E,G[cd],&q,&x);printf("%s=%d ",M[i],x);}puts("");return 0;}
+ NV_ENC_TUNING_INFO ti=!strcmp(tune,"hq")?NV_ENC_TUNING_INFO_HIGH_QUALITY:!strcmp(tune,"uhq")?NV_ENC_TUNING_INFO_ULTRA_HIGH_QUALITY:!strcmp(tune,"ull")?NV_ENC_TUNING_INFO_ULTRA_LOW_LATENCY:NV_ENC_TUNING_INFO_LOW_LATENCY;
+ NV_ENC_PRESET_CONFIG pc={NV_ENC_PRESET_CONFIG_VER,0,{NV_ENC_CONFIG_VER}}; int p=K("preset",7); T(N.nvEncGetEncodePresetConfigEx(E,G[cd],P[p-1],ti,&pc)); NV_ENC_CONFIG g=pc.presetCfg; g.version=NV_ENC_CONFIG_VER;
+ g.gopLength=NVENC_INFINITE_GOPLENGTH; g.frameIntervalP=bf+1; NV_ENC_RC_PARAMS*r=&g.rcParams; double br=K("rate",1000)*1000,buf=K("buf",1);
+ if(!strcmp(rc,"cq")){r->rateControlMode=NV_ENC_PARAMS_RC_VBR;r->averageBitRate=0;r->maxBitRate=0;r->vbvBufferSize=0;double q=K("q",25);r->targetQuality=(int)q;r->targetQualityLSB=(int)((q-(int)q)*256);}
+ else if(!strcmp(rc,"qp")){r->rateControlMode=NV_ENC_PARAMS_RC_CONSTQP;int q=K("q",25);r->constQP.qpInterP=q+K("dqp",0);r->constQP.qpInterB=q+K("dqb",2);r->constQP.qpIntra=q+K("dqi",-2);}
+ else{r->rateControlMode=!strcmp(rc,"vbr")?NV_ENC_PARAMS_RC_VBR:NV_ENC_PARAMS_RC_CBR;r->averageBitRate=br*K("boost",1);r->maxBitRate=br*K("boost",1)*K("peak",1);r->vbvBufferSize=br*buf;r->vbvInitialDelay=br*buf*K("init",0.9);}
+ r->enableAQ=K("aq",0);r->aqStrength=K("aqs",0);r->enableTemporalAQ=K("taq",0);r->multiPass=(int)K("mp",0)==2?NV_ENC_TWO_PASS_FULL_RESOLUTION:(int)K("mp",0)==1?NV_ENC_TWO_PASS_QUARTER_RESOLUTION:NV_ENC_MULTI_PASS_DISABLED;
+ int la=K("la",0); r->enableLookahead=la>0;r->lookaheadDepth=la;r->lookaheadLevel=(NV_ENC_LOOKAHEAD_LEVEL)(int)K("lalevel",0);r->disableIadapt=1;r->disableBadapt=!K("badapt",0);r->zeroReorderDelay=K("zrd",la==0&&bf==0);r->enableNonRefP=K("nonrefp",0);
+ if(K("lks",0))r->lowDelayKeyFrameScale=K("lks",0); if(K("iqp",0)){r->enableInitialRCQP=1;int q=K("iqp",0);r->initialRCQP.qpIntra=q;r->initialRCQP.qpInterP=q+K("iqpp",4);r->initialRCQP.qpInterB=q+K("iqpp",4)+2;} if(K("minqp",0)){r->enableMinQP=1;int q=K("minqp",0);r->minQP.qpIntra=r->minQP.qpInterP=r->minQP.qpInterB=q;}
+ const char*qf=S("dq",0); int d0=K("dq0",0); if(d0&&!qf)qf="0"; if(qf)r->qpMapMode=NV_ENC_QP_MAP_DELTA; // dq=0,-2,1,... one offset per frame, repeated per batch
+ int refs=K("refs",0),l0=K("l0",0),l1=K("l1",0),bref=K("bref",bf>1?2:0),tf=K("tf",-1),layers=K("layers",0),ltr=K("ltr",0);
+ if(cd==0){NV_ENC_CONFIG_H264*h=&g.encodeCodecConfig.h264Config;h->idrPeriod=g.gopLength;h->repeatSPSPPS=1;if(refs)h->maxNumRefFrames=refs;if(l0)h->numRefL0=l0;if(l1)h->numRefL1=l1;h->useBFramesAsRef=bref;h->sliceMode=3;h->sliceModeData=1;if(tf>=0)h->tfLevel=tf;h->hierarchicalPFrames=K("hierp",0);if(layers){h->enableTemporalSVC=1;h->numTemporalLayers=layers;h->maxTemporalLayers=layers;h->disableSVCPrefixNalu=1;}h->h264VUIParameters.bitstreamRestrictionFlag=1;g.profileGUID=NV_ENC_H264_PROFILE_HIGH_GUID;if(ltr){h->enableLTR=1;h->ltrNumFrames=ltr;}}
+ else if(cd==1){NV_ENC_CONFIG_HEVC*h=&g.encodeCodecConfig.hevcConfig;h->idrPeriod=g.gopLength;h->repeatSPSPPS=1;if(refs)h->maxNumRefFramesInDPB=refs;if(l0)h->numRefL0=l0;if(l1)h->numRefL1=l1;h->useBFramesAsRef=bref;h->sliceMode=3;h->sliceModeData=1;if(tf>=0)h->tfLevel=tf;if(ltr){h->enableLTR=1;h->ltrNumFrames=ltr;}}
+ else{NV_ENC_CONFIG_AV1*h=&g.encodeCodecConfig.av1Config;h->idrPeriod=g.gopLength;h->repeatSeqHdr=1;if(refs)h->maxNumRefFramesInDPB=refs;if(l0)h->numFwdRefs=l0;if(l1)h->numBwdRefs=l1;h->useBFramesAsRef=bref;if(tf>=0)h->tfLevel=tf;if(layers){h->enableTemporalSVC=1;h->numTemporalLayers=layers;h->maxTemporalLayersMinus1=layers-1;}if(ltr){h->enableLTR=1;h->ltrNumFrames=ltr;}}
+ NV_ENC_INITIALIZE_PARAMS I={NV_ENC_INITIALIZE_PARAMS_VER}; I.encodeGUID=G[cd];I.presetGUID=P[p-1];I.encodeWidth=I.darWidth=I.maxEncodeWidth=W;I.encodeHeight=I.darHeight=I.maxEncodeHeight=H;I.frameRateNum=fps;I.frameRateDen=1;I.enablePTD=1;I.encodeConfig=&g;I.tuningInfo=ti;I.enableWeightedPrediction=K("wp",0);I.enableUniDirectionalB=K("unib",0); T(N.nvEncInitializeEncoder(E,&I));
+ if(K("dump",0))fprintf(stderr,"refs h264 %u hevc %u av1 %u l0 %d fip %d aq %d taq %d mp %d la %d/%d lvl %d zrd %d minqp %d init %d lowkey %d\n",g.encodeCodecConfig.h264Config.maxNumRefFrames,g.encodeCodecConfig.hevcConfig.maxNumRefFramesInDPB,g.encodeCodecConfig.av1Config.maxNumRefFramesInDPB,cd==0?g.encodeCodecConfig.h264Config.numRefL0:cd==1?g.encodeCodecConfig.hevcConfig.numRefL0:g.encodeCodecConfig.av1Config.numFwdRefs,pc.presetCfg.frameIntervalP,r->enableAQ,r->enableTemporalAQ,r->multiPass,r->enableLookahead,r->lookaheadDepth,r->lookaheadLevel,r->zeroReorderDelay,r->enableMinQP,r->enableInitialRCQP,r->lowDelayKeyFrameScale);
+ size_t sz=W*H*3/2; FILE*f=fopen(v[1],"rb"); fseek(f,0,2); int F=ftell(f)/sz; rewind(f); if(K("frames",0))F=K("frames",0); uint8_t*all=malloc(sz*F); if(fread(all,sz,F,f)!=(size_t)F)return 1; fclose(f);
+ FILE*out=fopen(v[2],"wb"); char ln[4096]; snprintf(ln,sizeof ln,"%s.log",v[2]); FILE*lg=fopen(ln,"w"); if(cd==2){uint8_t h[32]={'D','K','I','F',0,0,32,0,'A','V','0','1',W&255,W>>8,H&255,H>>8,fps,0,0,0,1,0,0,0};*(int*)(h+24)=F;fwrite(h,1,32,out);}
+ enum{NB=64}; NV_ENC_INPUT_PTR in[NB]; NV_ENC_OUTPUT_PTR bs[NB]; for(int i=0;i<NB;i++){NV_ENC_CREATE_INPUT_BUFFER a={NV_ENC_CREATE_INPUT_BUFFER_VER};a.width=W;a.height=H;a.bufferFmt=NV_ENC_BUFFER_FORMAT_IYUV;T(N.nvEncCreateInputBuffer(E,&a));in[i]=a.inputBuffer;NV_ENC_CREATE_BITSTREAM_BUFFER b={NV_ENC_CREATE_BITSTREAM_BUFFER_VER};T(N.nvEncCreateBitstreamBuffer(E,&b));bs[i]=b.bitstreamBuffer;}
+ int bs_=cd==0?16:cd==1?32:64,ms=((W+bs_-1)/bs_)*((H+bs_-1)/bs_); int8_t*map=malloc(ms); int dq[256]={0},nd=0; if(qf){char*q=strdup(qf);for(char*t=strtok(q,",");t;t=strtok(0,","))dq[nd++]=atoi(t);}
+ int sent=0,got=0,nb=0; double t0=now(),tot=0; 
+ #define DRAIN(all_) while(got<sent&&(all_)){NV_ENC_LOCK_BITSTREAM l={NV_ENC_LOCK_BITSTREAM_VER};l.outputBitstream=bs[got%NB];T(N.nvEncLockBitstream(E,&l)); if(cd==2){uint8_t h[12];*(uint32_t*)h=l.bitstreamSizeInBytes;*(uint64_t*)(h+4)=got;fwrite(h,1,12,out);} fwrite(l.bitstreamBufferPtr,1,l.bitstreamSizeInBytes,out); fprintf(lg,"%d %d %d %u %u %d\n",got,(int)l.outputTimeStamp,l.pictureType,l.bitstreamSizeInBytes,l.frameAvgQP,sent);T(N.nvEncUnlockBitstream(E,bs[got%NB]));got++;}
+ for(int i=0;i<F;i++){ int start=n?(i<first?0:first+(i-first)/n*n):0, pos=i-start; if(!n||pos==0)t0=now();
+  NV_ENC_LOCK_INPUT_BUFFER lk={NV_ENC_LOCK_INPUT_BUFFER_VER};lk.inputBuffer=in[i%NB];T(N.nvEncLockInputBuffer(E,&lk)); uint8_t*d=lk.bufferDataPtr,*s=all+i*sz;int pt=lk.pitch; for(int y=0;y<H;y++)memcpy(d+y*pt,s+y*W,W); d+=pt*H;s+=W*H; for(int y=0;y<H;y++)memcpy(d+y*pt/2,s+y*W/2,W/2); T(N.nvEncUnlockInputBuffer(E,in[i%NB]));
+  NV_ENC_PIC_PARAMS a={NV_ENC_PIC_PARAMS_VER};a.inputWidth=W;a.inputHeight=H;a.inputPitch=pt;a.frameIdx=i;a.inputTimeStamp=i;a.inputDuration=1;a.inputBuffer=in[i%NB];a.outputBitstream=bs[i%NB];a.bufferFmt=NV_ENC_BUFFER_FORMAT_IYUV;a.pictureStruct=NV_ENC_PIC_STRUCT_FRAME;
+  if(qf){memset(map,dq[(i<first?pos+(nd>12?12:0):pos)%nd]+(i==0?d0:0),ms);a.qpDeltaMap=map;a.qpDeltaMapSize=ms;}
+  if(ltr){int per=K("ltrp",4),m=i%per==0; if(cd==2){a.codecPicParams.av1PicParams.ltrMarkFrame=m;a.codecPicParams.av1PicParams.ltrMarkFrameIdx=(i/per)%ltr;if(i){a.codecPicParams.av1PicParams.ltrUseFrames=1;a.codecPicParams.av1PicParams.ltrUseFrameBitmap=1u<<(((i-1)/per)%ltr);}}else if(cd==0){a.codecPicParams.h264PicParams.ltrMarkFrame=m;a.codecPicParams.h264PicParams.ltrMarkFrameIdx=(i/per)%ltr;if(i){a.codecPicParams.h264PicParams.ltrUseFrames=1;a.codecPicParams.h264PicParams.ltrUseFrameBitmap=1u<<(((i-1)/per)%ltr);}}}
+  NVENCSTATUS s1=N.nvEncEncodePicture(E,&a); sent++; if(s1!=NV_ENC_SUCCESS&&s1!=NV_ENC_ERR_NEED_MORE_INPUT){fprintf(stderr,"encode %d: %d %s\n",i,s1,N.nvEncGetLastErrorString(E));return 1;}
+  if(!n&&s1==NV_ENC_SUCCESS&&la==0&&bf==0){DRAIN(1)}
+  int end=i==F-1||(n&&i+1>=first&&(i+1-first)%n==0);
+  if(end){ if(eos||i==F-1){NV_ENC_PIC_PARAMS z={NV_ENC_PIC_PARAMS_VER};z.encodePicFlags=NV_ENC_PIC_FLAG_EOS;T(N.nvEncEncodePicture(E,&z));} DRAIN(1) }
+  if(!n||end){double t=now()-t0;tot+=t;fprintf(lg,"B %d %.3f\n",nb++,t);} }
+ fclose(out);fclose(lg); printf("%d %d %.2f\n",F,got,tot); return 0;}

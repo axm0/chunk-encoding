@@ -1,0 +1,13 @@
+z base | codec=av1
+z base mp2 | codec=av1 mp=2
+z base aq | codec=av1 aq=1
+z taq | codec=av1 taq=1
+z d0-20 | codec=av1 dq0=-20
+z d0-40 | codec=av1 dq0=-40
+b bf0 | codec=av1 tune=hq first=9 n=12 la=11 bf=0
+b bf1 | codec=av1 tune=hq first=9 n=12 la=11 bf=1
+b bf3 | codec=av1 tune=hq first=9 n=12 la=11 bf=3
+b bf3 mp2 | codec=av1 tune=hq first=9 n=12 la=11 bf=3 mp=2
+b bf3 aq | codec=av1 tune=hq first=9 n=12 la=11 bf=3 aq=1
+b bf3 each | codec=av1 tune=hq first=9 n=12 la=11 bf=3 bref=1
+b bf3 hier | codec=av1 tune=hq first=9 n=12 la=11 bf=3 bref=4

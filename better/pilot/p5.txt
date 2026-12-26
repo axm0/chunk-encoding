@@ -1,0 +1,8 @@
+b bf3 x1.1 | codec=av1 tune=hq first=9 n=12 la=11 bf=3 boost=1.1
+b bf3 x1.25 | codec=av1 tune=hq first=9 n=12 la=11 bf=3 boost=1.25
+b bf3 d0-20 | codec=av1 tune=hq first=9 n=12 la=11 bf=3 dq0=-20
+b bf1 d0-20 | codec=av1 tune=hq first=9 n=12 la=11 bf=1 dq0=-20
+z d0-12 | codec=av1 dq0=-12
+z d0-30 | codec=av1 dq0=-30
+b bf3 p5 | codec=av1 preset=5 tune=hq first=9 n=12 la=11 bf=3
+b bf3 p4 | codec=av1 preset=4 tune=hq first=9 n=12 la=11 bf=3

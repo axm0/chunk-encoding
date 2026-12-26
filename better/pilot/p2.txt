@@ -1,0 +1,31 @@
+z base | codec=av1
+z base mp2 | codec=av1 mp=2
+z lks4 | codec=av1 lks=4
+z lks8 | codec=av1 lks=8
+z lks8 mp2 | codec=av1 lks=8 mp=2
+z iqp80 | codec=av1 iqp=80 iqpp=20
+z ref4 l2 | codec=av1 refs=4 l0=2
+z dq4a | codec=av1 dq=0,12,6,12
+z dq4a r4l2 | codec=av1 dq=0,12,6,12 refs=4 l0=2
+z dq4a r7l4 | codec=av1 dq=0,12,6,12 refs=7 l0=4
+z dq4b r4l2 | codec=av1 dq=0,24,12,24 refs=4 l0=2
+z dq2 r4l2 | codec=av1 dq=0,12 refs=4 l0=2
+z taq | codec=av1 taq=1
+z taq aq | codec=av1 taq=1 aq=1
+z vbr | codec=av1 rc=vbr
+z vbr hq | codec=av1 rc=vbr tune=hq
+b bf3 | codec=av1 tune=hq first=9 n=12 la=11 bf=3
+b bf3 la8 | codec=av1 tune=hq first=9 n=12 la=8 bf=3
+b bf3 la0 | codec=av1 tune=hq first=9 n=12 la=0 bf=3
+b bf3 each | codec=av1 tune=hq first=9 n=12 la=11 bf=3 bref=1
+b bf3 nobref | codec=av1 tune=hq first=9 n=12 la=11 bf=3 bref=0
+b bf3 hier | codec=av1 tune=hq first=9 n=12 la=11 bf=3 bref=4
+b bf1 | codec=av1 tune=hq first=9 n=12 la=11 bf=1
+b bf2 | codec=av1 tune=hq first=9 n=12 la=11 bf=2
+b bf7 | codec=av1 tune=hq first=9 n=12 la=11 bf=7
+b bf11 | codec=av1 tune=hq first=9 n=12 la=11 bf=11
+b bf3 aq | codec=av1 tune=hq first=9 n=12 la=11 bf=3 aq=1
+b bf3 taq | codec=av1 tune=hq first=9 n=12 la=11 bf=3 taq=1
+b bf3 uhq | codec=av1 tune=uhq first=9 n=12 la=11 bf=3
+b bf3 badapt | codec=av1 tune=hq first=9 n=12 la=11 bf=3 badapt=1
+b bf3 vbr | codec=av1 tune=hq first=9 n=12 la=11 bf=3 rc=vbr

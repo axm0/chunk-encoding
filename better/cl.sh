@@ -1,0 +1,1 @@
+AI=$(for s in 1 2 3; do for c in 01 06 11 16 21 26; do printf "s$s/$c,"; done; done); UN=std/Johnny,std/park_joy,std/sintel,std/in_to_tree,std/vidyo3,std/bunny800,std/elephants1000,std/ducks,std/old_town_cross

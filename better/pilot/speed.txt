@@ -1,0 +1,18 @@
+z base                 81 frames  103.8 ms (IQR 99-133) =   780 fps | batch of 12  13.8 ms, 95th  24.3
+z mp1                  81 frames  174.5 ms (IQR 150-212) =   464 fps | batch of 12  23.8 ms, 95th  46.1
+z mp2                  81 frames  148.6 ms (IQR 129-163) =   545 fps | batch of 12  20.4 ms, 95th  31.5
+z aq                   81 frames  198.8 ms (IQR 173-243) =   407 fps | batch of 12  26.7 ms, 95th  43.5
+z p4                   81 frames  113.3 ms (IQR 104-141) =   715 fps | batch of 12  15.1 ms, 95th  31.1
+b bf0                  81 frames  181.2 ms (IQR 161-207) =   447 fps | batch of 12  25.2 ms, 95th  36.5
+b bf1                  81 frames  187.3 ms (IQR 171-216) =   432 fps | batch of 12  26.0 ms, 95th  42.2
+b bf3                  81 frames  158.3 ms (IQR 153-185) =   512 fps | batch of 12  23.2 ms, 95th  33.5
+b bf3 la0              81 frames  111.9 ms (IQR 101-124) =   724 fps | batch of 12  14.6 ms, 95th  26.1
+b bf3 la4              81 frames  172.2 ms (IQR 162-201) =   470 fps | batch of 12  25.2 ms, 95th  42.0
+b bf3 hier             81 frames  181.5 ms (IQR 152-221) =   446 fps | batch of 12  25.9 ms, 95th  54.4
+b bf3 p6               81 frames  165.8 ms (IQR 148-177) =   488 fps | batch of 12  23.2 ms, 95th  33.7
+b bf3 p5               81 frames  189.6 ms (IQR 158-213) =   427 fps | batch of 12  27.1 ms, 95th  44.8
+b bf3 p4               81 frames  166.8 ms (IQR 151-223) =   485 fps | batch of 12  24.1 ms, 95th  42.6
+z h264                 81 frames  114.2 ms (IQR 106-129) =   709 fps | batch of 12  15.7 ms, 95th  28.0
+b h264 bf3             81 frames  157.8 ms (IQR 146-188) =   513 fps | batch of 12  23.1 ms, 95th  37.6
+ 01:19:48 up 13:07,  1 user,  load average: 20.69, 27.63, 28.01
+

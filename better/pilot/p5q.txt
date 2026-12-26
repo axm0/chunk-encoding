@@ -1,0 +1,7 @@
+z base | codec=av1
+z d0-20 | codec=av1 dq0=-20
+z d0-40 | codec=av1 dq0=-40
+z taq | codec=av1 taq=1
+b bf3 | codec=av1 tune=hq first=9 n=12 la=11 bf=3
+b bf1 | codec=av1 tune=hq first=9 n=12 la=11 bf=1
+b bf3 d0-20 | codec=av1 tune=hq first=9 n=12 la=11 bf=3 dq0=-20
