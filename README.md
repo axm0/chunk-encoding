@@ -4,7 +4,7 @@ AI video models such as Self Forcing make 12 frames at a time. All 12 exist befo
 
 On 30 AI clips that the planned tests had not used:
 
-- **Bits:** 11.4% fewer at equal VMAF without a bitrate cap, and 8.7% with a 1 s buffer. At equal SSIM it is 19.7 and 21.1%. Both sides have adaptive quantization (AQ) off here.
+- **Bits:** 11.4% fewer at equal VMAF without a bitrate cap, and 8.7% with a 1 s buffer. At equal SSIM it is 19.7 and 21.1%. Both sides have adaptive quantization (AQ) off here. Part of the saving with a cap may come from how the clips were compressed before I got them. I'm testing that now (`noreorder/RULE.md`, last part).
 - **Wait:** the last two frames of each batch reach the screen late. The encoder finishes every batch in time, but an ordinary decoder shows those two only when the next batch arrives. That is 0.125 s at 16 fps if frames are made exactly as fast as they are played. The one-frame-at-a-time settings don't have this wait.
 - **Worst frames:** with a 1 s buffer the worst 5% of frames are 0.8 VMAF lower. My planned limit was 0.5, so with AQ off this case doesn't pass that rule either. It did with AQ on, at 0.4 lower. With a 0.25 s buffer they are 2.8 lower, for a 6.8% saving, and that fails with AQ on too.
 - **Graphics card:** NVIDIA's own encoder is about level at equal VMAF and has no such wait. On a machine with an NVIDIA card this isn't worth using.
