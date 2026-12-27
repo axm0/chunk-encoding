@@ -1,0 +1,4 @@
+b bf3 la0 | codec=av1 tune=hq first=9 n=12 la=0 bf=3
+b bf3 la0 d0-20 x1.1 | codec=av1 tune=hq first=9 n=12 la=0 bf=3 dq0=-20 boost=1.1
+b bf3 d0-20 x1.1 | codec=av1 tune=hq first=9 n=12 la=11 bf=3 dq0=-20 boost=1.1
+z mp2 d0-20 | codec=av1 mp=2 dq0=-20

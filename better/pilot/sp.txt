@@ -1,0 +1,16 @@
+z base | codec=av1
+z mp1 | codec=av1 mp=1
+z mp2 | codec=av1 mp=2
+z aq | codec=av1 aq=1
+z p4 | codec=av1 preset=4
+b bf0 | codec=av1 tune=hq first=9 n=12 la=11 bf=0
+b bf1 | codec=av1 tune=hq first=9 n=12 la=11 bf=1
+b bf3 | codec=av1 tune=hq first=9 n=12 la=11 bf=3
+b bf3 la0 | codec=av1 tune=hq first=9 n=12 la=0 bf=3
+b bf3 la4 | codec=av1 tune=hq first=9 n=12 la=4 bf=3
+b bf3 hier | codec=av1 tune=hq first=9 n=12 la=11 bf=3 bref=4
+b bf3 p6 | codec=av1 preset=6 tune=hq first=9 n=12 la=11 bf=3
+b bf3 p5 | codec=av1 preset=5 tune=hq first=9 n=12 la=11 bf=3
+b bf3 p4 | codec=av1 preset=4 tune=hq first=9 n=12 la=11 bf=3
+z h264 | codec=h264
+b h264 bf3 | codec=h264 tune=hq first=9 n=12 la=11 bf=3

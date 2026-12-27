@@ -75,3 +75,12 @@ uv run python confirm/report.py    # planned test, unused clips
 uv run python figures.py
 ```
 To encode again (Linux, gcc, nasm, git, uv), `setup.sh` needs a folder with an FFmpeg build. `DETAILS.md` has the commands and versions, the planned tests in full, how the timing was protected, which part of the patch saves the bits, and two smaller questions. Clip sources and terms are in `CLIPS.md`. No clip or frame is in this repo.
+
+## Checking browser playback
+
+The [browser diagnostic](better/PLAYBACK.md) separates dependence on the next
+batch from time spent waiting in the player. The WebCodecs harness now draws
+one frame per animation callback. Earlier burst measurements cannot establish
+per-frame playback timing. The provisional AV1 results still miss the absolute
+timing target. Run the [measurement audit](better/audit_run.py) before scoring
+a GPU run to catch missing clips, duplicated rows and invalid measurements.

@@ -1,0 +1,23 @@
+z plain | codec=av1
+z first-12 | codec=av1 dq0=-12
+z first-20 | codec=av1 dq0=-20
+z first-30 | codec=av1 dq0=-30
+z first-40 | codec=av1 dq0=-40
+z aq1 | codec=av1 aq=1 aqs=1
+z aq1 first-20 | codec=av1 aq=1 aqs=1 dq0=-20
+z aq4 | codec=av1 aq=1 aqs=4
+z aq | codec=av1 aq=1
+z taq | codec=av1 taq=1
+z taq first-20 | codec=av1 taq=1 dq0=-20
+z aq taq | codec=av1 aq=1 taq=1
+z mp1 | codec=av1 mp=1
+z mp2 | codec=av1 mp=2
+z mp2 first-20 | codec=av1 mp=2 dq0=-20
+z uhq | codec=av1 tune=uhq tf=0
+z ref2 | codec=av1 refs=4 l0=2
+z ref2 first-20 | codec=av1 refs=4 l0=2 dq0=-20
+z pattern | codec=av1 dq=0,12,6,12 refs=4 l0=2
+z ltr | codec=av1 ltr=1
+b three | codec=av1 tune=hq first=9 n=12 la=11 bf=3 boost=1.1
+b one | codec=av1 tune=hq first=9 n=12 la=11 bf=1 dq0=-20
+b three no lookahead | codec=av1 tune=hq first=9 n=12 la=0 bf=3

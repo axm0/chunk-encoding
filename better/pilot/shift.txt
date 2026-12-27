@@ -1,0 +1,5 @@
+z base | codec=av1
+b bf3 | codec=av1 tune=hq first=9 n=12 la=11 bf=3
+b bf0 | codec=av1 tune=hq first=9 n=12 la=11 bf=0
+z h264 | codec=h264
+b h264 bf3 | codec=h264 tune=hq first=9 n=12 la=11 bf=3
