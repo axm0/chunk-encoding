@@ -12,10 +12,15 @@ def test_the_three_timing_runs_cover_the_same_encodes_once(path, n):
     runs = [keys(path.format(i)) for i in ((2, 3, 4) if "match" in path else (1, 2, 3))]
     assert [len(r) for r in runs] == [len(set(r)) for r in runs] == [n] * 3 and set(runs[0]) == set(runs[1]) == set(runs[2])
 
-def test_the_first_table_of_the_readme_matches_the_data():
+def test_report_and_readme_tables_match_the_data():
     from aq.report import unused, ON, NO, OPP
     from rules import short
-    R = unused(); lines = (ROOT / "README.md").read_text().splitlines()
+    R = unused()
+    lines = (ROOT / "REPORT.md").read_text().splitlines()
+    overview = (ROOT / "README.md").read_text().splitlines()
+    assert [s for s in overview if s.startswith("| AI |")] == [
+        s for s in lines if s.startswith("| AI |") and " | off |" in s
+    ]
     for kind, name in (("ai", "AI"), ("clean", "Clean")):
         for buf, b in ((None, "none"), (1.0, "1 s"), (0.25, "0.25 s")):
             for aq, ref, new in (("off", OPP, NO), ("on", ("zero", "resume", R.compare(kind, buf, ON)["base"]), ON)):
