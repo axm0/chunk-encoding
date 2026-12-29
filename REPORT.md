@@ -81,6 +81,6 @@ To encode again (Linux, gcc, nasm, git, uv), `setup.sh` needs a folder with an F
 The [browser diagnostic](better/PLAYBACK.md) separates dependence on the next
 batch from time spent waiting in the player. The WebCodecs harness now draws
 one frame per animation callback. Earlier burst measurements cannot establish
-per-frame playback timing. The provisional AV1 results still miss the absolute
-timing target. Run the [measurement audit](better/audit_run.py) before scoring
+per-frame playback timing. The [AV1 follow-up](better/AV1.md) missed the absolute
+timing target and lost quality on the worst frames. Run the [measurement audit](better/audit_run.py) before scoring
 a GPU run to catch missing clips, duplicated rows and invalid measurements.

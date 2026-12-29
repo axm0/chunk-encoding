@@ -46,6 +46,23 @@ HOLD_NEXT=1 uv run --no-project --with av python delay.py "$STREAMS" held.json 1
 python3 withheld_check.py held.json
 ```
 
-The withholding run overlapped a local HTTP experiment. Repeat in isolation
-before quoting performance. The values are player callbacks, not measured
-monitor scanout. The withholding diagnostic is excluded from the main score.
+## December 29 replay
+
+The first withholding run overlapped a local HTTP experiment. A fresh
+Chrome run on the MacBook used the same streams with no competing HTTP
+test. The [paced replay](results/av1/timed.json) again recorded 25 of
+300 frames past the next scheduled arrival for every AV1 stream on both
+paths. All 300 interior frames were observed in each case.
+
+| Player | Plain median | One | Three |
+|---|---:|---:|---:|
+| WebCodecs canvas | 426.5 ms | 456.8 ms | 444.7 ms |
+| HTML video | 437.1 ms | 421.7 ms | 440.1 ms |
+
+When the [next batch was withheld](results/av1/held.json), all ten
+tested frames appeared before release for each AV1 version in each
+player. The plain H.264 control showed ten and H.264 with B-frames
+showed zero. No tested frame was missing. This supports independence
+from the next batch at those five boundaries. The absolute timing test
+still fails. Both tests measure player callbacks, not monitor scanout.
+The exploratory settings were evaluated for quality only.

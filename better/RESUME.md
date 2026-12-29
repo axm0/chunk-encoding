@@ -1,13 +1,53 @@
-# State on 26 December 2026, 4:40 AM
-The PC was closed at 3:06 AM. No clip judged by `RULE.md` has been encoded, so the rule is still unseen. Wait until the main agent says the PC is back.
+# Reproduce the AV1 follow-up
 
-On the PC, in `~/Development/Projects/oss-work/chunkbetter`: `nvb.new` (built from `nvb.c`), `versions.txt`, `main_run.py`, `judge.py`, `svt.py`, `m2.py`, and the 110 files in `rawt/`. If the folder is gone: `gcc -O2 -w -Iinc nvb.c -o nvb.new -ldl` with nv-codec-headers (f205307) in `inc`, `fetch.sh` for the new clips, `clips/SHA256.txt` to check them, and `../chunk/confirm/raw` for the rest.
+Start in `better/` with the project environment. The saved observations
+contain measurements only. The manifest records file sizes and source IDs.
+It verifies the expected grid and frame counts, but cannot prove input
+identity. The [report](AV1.md) explains the verdict.
 
-Run in this order. `PC` is `python3 "$PC_QUEUE"`, `PY` is `../chunk/.venv/bin/python`. `main_run.py` skips what is already saved.
-1. `PC --gpu chunkbetter 'PY main_run.py capped capped.jsonl'` (20,240 encodes, 90 to 120 minutes estimated)
-2. `PC --gpu chunkbetter 'PY main_run.py uncapped uncapped.jsonl'` (2,200 encodes)
-3. `PC chunkbetter 'PY svt.py speed ai/01,std/park_joy 6,7,8,9,10,11,12,13,6+rtc=1,7+rtc=1,8+rtc=1,9+rtc=1,10+rtc=1,11+rtc=1,12+rtc=1,13+rtc=1 8 3'`, on a quiet PC, and `speed.py` for the two batch versions right after it
-4. `PC chunkbetter 'PY main_run.py svt svt.jsonl LIST'`, LIST being the settings of step 3 that fit the time of the slower judged version, written like `8,10+rtc=1`
-5. `PC --quick chunkbetter 'PY judge.py capped.jsonl svt.jsonl'`, then the same with `uncapped.jsonl`
+## Replay the analysis
 
-`pilot/p4.jsonl` here has 4,320 rows. The PC's copy has 432 more, for the four versions in `pilot/p6.txt`.
+```sh
+set -eu
+r=results/av1
+python judge.py "$r/capped.jsonl.gz" "$r/svt.jsonl.gz"
+python judge.py "$r/uncapped.jsonl.gz"
+python judge.py "$r/capped.jsonl.gz" "$r/explore.jsonl.gz"
+python playback_check.py "$r/timed.json"
+python withheld_check.py "$r/held.json"
+```
+
+Each scoring command validates the full grid against the saved manifest first.
+The capped ranking compares zero-delay versions to plain and software
+presets to the fastest preset. The fastest fallback is specific to the
+recorded timing run. A different machine needs its own selection per
+[RULE.md](RULE.md). The uncapped run uses quality targets, so its
+worst-frame numbers compare equal settings rather than equal bitrates.
+
+## Encode from scratch
+
+Use Linux with NVENC, FFmpeg with libsvtav1 and libvmaf, and ffprobe.
+The recorded run used WSL. Prepare 110 raw files under `rawt/` according
+to RULE.md. See `fetch.sh` for the seven new sources. The two 81-frame
+timing inputs go under `raw/`. AI clips are private. Use fresh output paths
+after any change to the clips, encoder, driver or settings. The runner
+resumes by name, buffer and rate. Audit every output before scoring.
+
+```sh
+mkdir -p tmp
+gcc -O2 -Iinc nvb.c -o nvb.new -ldl  # nv-codec-headers f205307 in inc
+python main_run.py capped capped.jsonl
+python main_run.py uncapped uncapped.jsonl
+# On an idle machine
+presets=$(python -c 'from audit_run import SVT_PRESETS; print(SVT_PRESETS)')
+python svt.py speed ai/01,std/park_joy "$presets" 8 3
+grep -E '^b (one|three) [|]' versions.txt | python speed.py 3 ai/01,std/park_joy
+python main_run.py svt svt.jsonl "$presets"
+python main_run.py explore explore.jsonl
+```
+
+The software quality runs use one logical processor per encode. The
+separate timing run allows eight. The exploratory and software quality
+jobs overlapped, so ignore their elapsed times. Only the isolated speed
+run is used to compare throughput. See [PLAYBACK.md](PLAYBACK.md) for
+browser commands.

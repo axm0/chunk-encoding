@@ -1,0 +1,32 @@
+=== buffer 1.0 s, AI (3 cuts), 90 files
+x adaptive             against z first-20       | vmaf 4.7 [2.7, 5.9], worst ai/25 -3.5 | ssim 8.8 [6.9, 10.8], worst ai/02 -1.7 | worst frames 92.08 to 91.90 (-0.18) | bits used 108.2 to 107.7% | late 0.03 to 0.07%
+x balanced             against z first-20       | vmaf 5.2 [2.7, 6.0], worst ai/25 -4.4 | ssim 8.8 [7.2, 10.8], worst ai/02 -0.0 | worst frames 92.08 to 92.13 (+0.05) | bits used 108.2 to 108.0% | late 0.03 to 0.07%
+x protected            against z first-20       | vmaf 5.0 [2.5, 7.1], worst ai/25 -10.4 | ssim 15.8 [13.1, 19.7], worst ai/02 0.3 | worst frames 92.08 to 91.58 (-0.50) | bits used 108.2 to 105.6% | late 0.03 to 0.15%
+=== buffer 1.0 s, uncompressed, all 20, 20 files
+x adaptive             against z plain          | vmaf 1.4 [0.1, 11.4], worst tum/rush_hour -7.7 | ssim 5.3 [2.3, 15.6], worst clean/crowd_run -5.4 | worst frames 86.78 to 87.20 (+0.42) | bits used 108.4 to 107.9% | late 0.05 to 0.11%
+x balanced             against z plain          | vmaf 2.6 [-0.1, 11.4], worst clean/jockey -12.9 | ssim 7.7 [4.3, 15.6], worst clean/jockey -2.6 | worst frames 86.78 to 86.76 (-0.02) | bits used 108.4 to 108.6% | late 0.05 to 0.12%
+x protected            against z plain          | vmaf 1.3 [-4.0, 6.9], worst clean/jockey -34.9 | ssim 13.0 [7.4, 24.7], worst clean/jockey -9.3 | worst frames 86.78 to 85.55 (-1.23) | bits used 108.4 to 106.9% | late 0.05 to 0.29%
+=== buffer 1.0 s, 7 new clips, 7 files
+x adaptive             against z taq first-20   | vmaf 4.2 [-3.7, 6.0], worst tum/rush_hour -6.9 | ssim 5.7 [0.9, 16.4], worst tum/pedestrian_area 0.8 | worst frames 90.44 to 89.98 (-0.46) | bits used 107.8 to 107.2% | late 0.00 to 0.00%
+x balanced             against z taq first-20   | vmaf 4.5 [-3.7, 6.0], worst tum/rush_hour -7.0 | ssim 10.3 [4.2, 16.4], worst tum/rush_hour 1.0 | worst frames 90.44 to 89.03 (-1.41) | bits used 107.8 to 108.0% | late 0.00 to 0.00%
+x protected            against z taq first-20   | vmaf -1.2 [-9.5, 4.8], worst tum/rush_hour -11.9 | ssim 15.9 [5.9, 24.1], worst tum/riverbed 5.8 | worst frames 90.44 to 87.32 (-3.12) | bits used 107.8 to 106.5% | late 0.00 to 0.13%
+=== buffer 1.0 s, 13 confirm clips, 13 files
+x adaptive             against z plain          | vmaf 1.9 [-0.1, 17.6], worst clean/beauty -4.9 | ssim 7.2 [1.1, 16.5], worst clean/crowd_run -5.4 | worst frames 85.10 to 85.70 (+0.60) | bits used 108.7 to 108.3% | late 0.07 to 0.17%
+x balanced             against z plain          | vmaf 4.8 [-2.0, 17.6], worst clean/jockey -12.9 | ssim 7.0 [3.2, 16.5], worst clean/jockey -2.6 | worst frames 85.10 to 85.53 (+0.43) | bits used 108.7 to 108.9% | late 0.07 to 0.19%
+x protected            against z plain          | vmaf 4.6 [-4.0, 17.2], worst clean/jockey -34.9 | ssim 11.6 [6.3, 25.4], worst clean/jockey -9.3 | worst frames 85.10 to 84.60 (-0.50) | bits used 108.7 to 107.2% | late 0.07 to 0.38%
+=== buffer 0.25 s, AI (3 cuts), 90 files
+x adaptive             against z ref2           | vmaf 3.0 [1.7, 5.0], worst ai/02 -3.9 | ssim 6.9 [5.4, 8.9], worst ai/02 -1.7 | worst frames 90.74 to 89.92 (-0.82) | bits used 100.9 to 97.7% | late 0.75 to 2.07%
+x balanced             against z ref2           | vmaf 3.5 [1.7, 5.8], worst ai/02 -3.1 | ssim 7.0 [5.4, 9.1], worst ai/02 -0.3 | worst frames 90.74 to 90.14 (-0.61) | bits used 100.9 to 98.0% | late 0.75 to 2.16%
+x protected            against z ref2           | vmaf 5.5 [2.1, 9.0], worst ai/25 -9.2 | ssim 12.9 [11.0, 15.6], worst ai/02 0.2 | worst frames 90.74 to 89.82 (-0.93) | bits used 100.9 to 83.2% | late 0.75 to 2.58%
+=== buffer 0.25 s, uncompressed, all 20, 20 files
+x adaptive             against z first-12       | vmaf 0.0 [-4.5, 2.0], worst clean/shields -16.1 | ssim 3.6 [1.3, 9.0], worst clean/crowd_run -8.5 | worst frames 85.50 to 84.67 (-0.83) | bits used 101.0 to 99.6% | late 1.45 to 2.98%
+x balanced             against z first-12       | vmaf -1.7 [-5.3, 3.3], worst clean/shields -16.1 | ssim 5.8 [2.1, 9.7], worst clean/honeybee -6.0 | worst frames 85.50 to 83.98 (-1.51) | bits used 101.0 to 99.9% | late 1.45 to 3.13%
+x protected            against z first-12       | vmaf 0.9 [-4.2, 5.7], worst clean/jockey -28.8 | ssim 11.1 [5.0, 14.7], worst clean/jockey -11.3 | worst frames 85.50 to 82.93 (-2.57) | bits used 101.0 to 88.6% | late 1.45 to 4.91%
+=== buffer 0.25 s, 7 new clips, 7 files
+x adaptive             against z taq first-20   | vmaf 2.8 [-7.1, 4.8], worst tum/sunflower -7.6 | ssim 5.2 [0.3, 14.9], worst tum/pedestrian_area -0.5 | worst frames 89.08 to 88.03 (-1.06) | bits used 100.4 to 98.8% | late 1.23 to 2.65%
+x balanced             against z taq first-20   | vmaf 2.8 [-7.2, 4.6], worst tum/sunflower -7.6 | ssim 9.8 [3.7, 14.9], worst tum/rush_hour 0.6 | worst frames 89.08 to 86.72 (-2.36) | bits used 100.4 to 99.2% | late 1.23 to 3.09%
+x protected            against z taq first-20   | vmaf -0.9 [-8.3, 4.2], worst tum/rush_hour -11.0 | ssim 10.5 [4.7, 18.8], worst tum/rush_hour 1.7 | worst frames 89.08 to 84.87 (-4.21) | bits used 100.4 to 86.6% | late 1.23 to 4.89%
+=== buffer 0.25 s, 13 confirm clips, 13 files
+x adaptive             against z first-12       | vmaf -0.0 [-5.0, 0.3], worst clean/shields -16.1 | ssim 2.7 [-0.2, 8.6], worst clean/crowd_run -8.5 | worst frames 83.65 to 82.86 (-0.78) | bits used 101.3 to 100.0% | late 1.57 to 3.16%
+x balanced             against z first-12       | vmaf -1.9 [-6.5, 1.6], worst clean/shields -16.1 | ssim 3.7 [0.4, 9.1], worst clean/honeybee -6.0 | worst frames 83.65 to 82.51 (-1.14) | bits used 101.3 to 100.3% | late 1.57 to 3.16%
+x protected            against z first-12       | vmaf 1.7 [-4.4, 10.9], worst clean/jockey -28.8 | ssim 12.3 [4.7, 14.8], worst clean/jockey -11.3 | worst frames 83.65 to 81.88 (-1.76) | bits used 101.3 to 89.7% | late 1.57 to 4.91%

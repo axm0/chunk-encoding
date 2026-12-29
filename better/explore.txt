@@ -1,0 +1,3 @@
+x protected | codec=av1 tune=hq first=9 n=12 la=11 bf=3 boost=1.1 dq0=-20
+x balanced | codec=av1 tune=hq first=9 n=12 la=11 bf=1 dq0=-12 boost=1.03
+x adaptive | codec=av1 tune=hq first=9 n=12 la=11 bf=1 dq0=-12 boost=1.03 badapt=1

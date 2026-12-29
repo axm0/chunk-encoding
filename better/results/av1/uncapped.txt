@@ -1,0 +1,20 @@
+
+=== buffer 0 s, AI (3 cuts), 90 files
+  ranking vs z plain z first-20 1.76, z first-40 1.09, z plain 0.00
+b one                  against z first-20       | vmaf 7.1 [5.9, 8.7], worst ai/02 -2.0 | ssim 10.2 [7.7, 11.8], worst ai/02 1.2 | worst frames 90.12 to 89.78 (-0.34)
+b three                against z first-20       | vmaf 8.3 [5.3, 10.1], worst ai/25 -4.1 | ssim 12.7 [9.0, 15.1], worst ai/02 0.0 | worst frames 90.12 to 88.08 (-2.03)
+
+=== buffer 0 s, uncompressed, all 20, 20 files
+  ranking vs z plain z first-20 0.80, z plain 0.00, z first-40 -0.29
+b one                  against z first-20       | vmaf 3.4 [1.6, 5.6], worst clean/jockey -11.4 | ssim 5.4 [2.8, 8.9], worst clean/beauty -6.0 | worst frames 87.37 to 86.32 (-1.05)
+b three                against z first-20       | vmaf -3.9 [-9.7, 0.3], worst clean/crowd_run -52.3 | ssim 6.6 [3.7, 9.6], worst clean/beauty -7.9 | worst frames 87.37 to 83.35 (-4.02)
+
+=== buffer 0 s, 7 new clips, 7 files
+  ranking vs z plain z first-20 1.51, z plain 0.00, z first-40 -0.99
+b one                  against z first-20       | vmaf 3.0 [-2.1, 3.9], worst tum/riverbed -10.0 | ssim 5.8 [2.2, 13.1], worst tum/rush_hour 1.8 | worst frames 89.24 to 87.51 (-1.73)
+b three                against z first-20       | vmaf -3.8 [-18.1, -0.1], worst tum/blue_sky -47.9 | ssim 6.8 [2.5, 15.3], worst tum/rush_hour 1.9 | worst frames 89.24 to 83.83 (-5.41)
+
+=== buffer 0 s, 13 confirm clips, 13 files
+  ranking vs z plain z first-40 0.23, z first-20 0.10, z plain 0.00
+b one                  against z first-40       | vmaf 4.0 [-0.8, 8.2], worst clean/jockey -9.4 | ssim 3.4 [-0.0, 4.9], worst clean/beauty -5.7 | worst frames 87.05 to 85.68 (-1.37)
+b three                against z first-40       | vmaf -2.3 [-22.7, 3.5], worst clean/crowd_run -48.6 | ssim 4.2 [-2.3, 5.6], worst clean/beauty -7.6 | worst frames 87.05 to 83.08 (-3.96)

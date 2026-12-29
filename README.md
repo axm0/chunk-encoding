@@ -53,7 +53,8 @@ separates that dependency from the player's own scheduling.
 
 On the tested NVIDIA hardware, the built-in encoder delivered similar
 quality per bit without the extra wait. I'd use that for live playback
-where it's available.
+where it's available. In a [separate AV1 test](better/AV1.md), batching
+hurt the worst frames even when it saved bits on average.
 
 ## Explore the experiment
 

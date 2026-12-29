@@ -1,0 +1,21 @@
+Mon Dec 28 23:45:09 UTC 2026
+svt 10           413.8 ms per 81 frames =   61.3 ms per 12 frames, 8 threads
+svt 8+rtc=1      864.2 ms per 81 frames =  128.0 ms per 12 frames, 8 threads
+svt 9            633.1 ms per 81 frames =   93.8 ms per 12 frames, 8 threads
+svt 7            961.6 ms per 81 frames =  142.5 ms per 12 frames, 8 threads
+svt 9+rtc=1      500.0 ms per 81 frames =   74.1 ms per 12 frames, 8 threads
+svt 11           379.8 ms per 81 frames =   56.3 ms per 12 frames, 8 threads
+svt 8            831.0 ms per 81 frames =  123.1 ms per 12 frames, 8 threads
+svt 13+rtc=1     339.7 ms per 81 frames =   50.3 ms per 12 frames, 8 threads
+svt 6+rtc=1     1492.8 ms per 81 frames =  221.2 ms per 12 frames, 8 threads
+svt 13           380.8 ms per 81 frames =   56.4 ms per 12 frames, 8 threads
+svt 12           379.4 ms per 81 frames =   56.2 ms per 12 frames, 8 threads
+svt 12+rtc=1     347.6 ms per 81 frames =   51.5 ms per 12 frames, 8 threads
+svt 10+rtc=1     432.9 ms per 81 frames =   64.1 ms per 12 frames, 8 threads
+svt 7+rtc=1     1487.6 ms per 81 frames =  220.4 ms per 12 frames, 8 threads
+svt 11+rtc=1     365.5 ms per 81 frames =   54.1 ms per 12 frames, 8 threads
+svt 6           1315.2 ms per 81 frames =  194.8 ms per 12 frames, 8 threads
+b three                81 frames  106.8 ms (IQR 102-112) =   758 fps | batch of 12  15.2 ms, 95th  16.7
+b one                  81 frames  106.6 ms (IQR 97-112) =   760 fps | batch of 12  15.9 ms, 95th  17.0
+Mon Dec 28 23:58:44 UTC 2026
+speed exit 0
